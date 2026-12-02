@@ -43,7 +43,7 @@ Cuando la terminal muestre `Starting development server`, déjala abierta y entr
 
 ### 3. Entra con un usuario de prueba
 
-Todas las cuentas de la **demo local** usan la contraseña **`pilates`**, en minúsculas. Empieza con `admin` para revisar la gestión y usa `docente1` para ver el perfil de un instructor de Pilates.
+Todas las cuentas de la **demo local** usan la contraseña **`zero`**, en minúsculas. Empieza con `admin` para revisar la gestión y usa `docente1` para ver el perfil de un instructor de Pilates.
 
 | Usuario | Rol | Recorrido |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ Para probar tres perfiles a la vez, abre el acceso local en tres pestañas e ini
 
 ### Si ya tenías una copia de la demo
 
-Ejecuta `manage.py migrate` con el Python del entorno virtual para actualizar la base. Si tus cuentas todavía usan la contraseña inicial de la versión anterior, ejecuta `manage.py cargar_demo --actualizar-claves` con ese mismo intérprete para pasar a `pilates` conservando la agenda, las reservas y los créditos.
+Ejecuta `manage.py migrate` con el Python del entorno virtual para actualizar la base. Si tus cuentas todavía usan una contraseña inicial de una versión anterior, ejecuta `manage.py cargar_demo --actualizar-claves` con ese mismo intérprete para pasar a `zero` conservando la agenda, las reservas y los créditos.
 
 `cargar_demo --reset` borra los cambios de la demo y vuelve a crear los ejemplos. Los créditos históricos conservan su fecha al actualizar la base con `migrate`.
 

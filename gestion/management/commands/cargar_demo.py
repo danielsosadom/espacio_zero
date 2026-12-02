@@ -18,8 +18,8 @@ from django.utils import timezone
 from gestion import models as m
 from gestion import services as sv
 
-CLAVE = "pilates"
-CLAVE_ANTERIOR = "zero2026"
+CLAVE = "zero"
+CLAVES_ANTERIORES = ("pilates", "zero2026")
 ROLES_DEMO = {
     "direccion": m.Rol.DIRECCION,
     "admin": m.Rol.ADMINISTRACION,
@@ -201,7 +201,9 @@ class Command(BaseCommand):
         actualizadas = 0
         for usuario in usuarios:
             perfil = getattr(usuario, "perfil", None)
-            if perfil is None or perfil.rol != ROLES_DEMO[usuario.username] or not usuario.check_password(CLAVE_ANTERIOR):
+            if perfil is None or perfil.rol != ROLES_DEMO[usuario.username]:
+                continue
+            if not any(usuario.check_password(clave) for clave in CLAVES_ANTERIORES):
                 continue
             usuario.set_password(CLAVE)
             usuario.save(update_fields=["password"])

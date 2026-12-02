@@ -83,6 +83,9 @@ class AccesoPorRol(Escenario):
         anterior = self._user("admin", m.Rol.ADMINISTRACION)
         anterior.set_password("zero2026")
         anterior.save(update_fields=["password"])
+        reciente = self._user("docente2", m.Rol.DOCENTE)
+        reciente.set_password("pilates")
+        reciente.save(update_fields=["password"])
         personal = self._user("docente1", m.Rol.DOCENTE)
         ajena = self._user("otra_cuenta", m.Rol.CLIENTE)
         ajena.set_password("zero2026")
@@ -91,9 +94,11 @@ class AccesoPorRol(Escenario):
         call_command("cargar_demo", actualizar_claves=True, stdout=StringIO())
 
         anterior.refresh_from_db()
+        reciente.refresh_from_db()
         personal.refresh_from_db()
         ajena.refresh_from_db()
-        self.assertTrue(anterior.check_password("pilates"))
+        self.assertTrue(anterior.check_password("zero"))
+        self.assertTrue(reciente.check_password("zero"))
         self.assertTrue(personal.check_password("x"))
         self.assertTrue(ajena.check_password("zero2026"))
         self.assertTrue(m.Reserva.objects.filter(pk=self.r_otro.pk, estado=m.Reserva.Estado.CONFIRMADA).exists())
@@ -108,10 +113,10 @@ class RecorridoPantallas(TestCase):
         call_command("cargar_demo", stdout=StringIO())
 
     def test_acceso_de_demo_local_con_la_clave_del_readme(self):
-        self.assertContains(self.client.get(reverse("login")), "<code>pilates</code>", html=True)
+        self.assertContains(self.client.get(reverse("login")), "<code>zero</code>", html=True)
         for nombre in ("admin", "direccion", "docente1", "cliente1"):
             with self.subTest(nombre):
-                self.assertTrue(self.client.login(username=nombre, password="pilates"))
+                self.assertTrue(self.client.login(username=nombre, password="zero"))
 
     def test_pantallas_staff(self):
         from django.contrib.auth.models import User
