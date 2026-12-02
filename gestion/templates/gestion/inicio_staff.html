@@ -6,9 +6,9 @@
 <h2 class="visually-hidden">Indicadores</h2>
 <div class="row g-3 mb-4 kpi">
   <div class="col-6 col-lg-2"><div class="card p-3"><a href="{% url 'sesiones_gestion' %}?estado=borrador"><div class="valor">{{ borradores }}</div><div class="text-muted small">Sesiones en borrador</div></a></div></div>
-  <div class="col-6 col-lg-2"><div class="card p-3"><a href="{% url 'ocupacion' %}"><div class="valor {% if baja_ocupacion %}texto-alerta{% endif %}">{{ baja_ocupacion }}</div><div class="text-muted small">Alertas baja ocupación (14 días)</div></a></div></div>
+  <div class="col-6 col-lg-2"><div class="card p-3"><a href="{% url 'ocupacion' %}"><div class="valor {% if baja_ocupacion %}texto-alerta{% endif %}">{{ baja_ocupacion }}</div><div class="text-muted small">Clases grupales con una reserva</div></a></div></div>
   <div class="col-6 col-lg-2"><div class="card p-3"><a href="{% url 'incidencias' %}"><div class="valor {% if incidencias_abiertas %}texto-peligro{% endif %}">{{ incidencias_abiertas }}</div><div class="text-muted small">Ausencias docentes abiertas</div></a></div></div>
-  <div class="col-6 col-lg-2"><div class="card p-3"><a href="{% url 'creditos_pendientes' %}"><div class="valor">{{ creditos_pendientes }}</div><div class="text-muted small">Créditos por decidir</div></a></div></div>
+  <div class="col-6 col-lg-2"><div class="card p-3"><a href="{% url 'creditos_pendientes' %}"><div class="valor">{{ creditos_pendientes }}</div><div class="text-muted small">Créditos históricos pendientes</div></a></div></div>
   <div class="col-6 col-lg-2"><div class="card p-3"><a href="{% url 'clientes' %}?sin_valorar=1"><div class="valor">{{ clientes_activos }}</div><div class="text-muted small">Clientes activos · {{ sin_valorar }} sin valorar</div></a></div></div>
   <div class="col-6 col-lg-2"><div class="card p-3"><a href="{% url 'cuotas' %}"><div class="valor">{{ cuotas_pendientes.n }}</div><div class="text-muted small">Cuotas pendientes · {{ cuotas_pendientes.total|default:0 }} €</div></a></div></div>
 </div>

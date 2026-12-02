@@ -33,10 +33,12 @@
 <div class="col-lg-5">
   <div class="card p-3 mb-3"><h2 class="h6">Grupos</h2><ul class="mb-0">{% for g in grupos %}<li>{% if es_staff %}<a href="{% url 'grupo_detalle' g.pk %}">{{ g }}</a>{% else %}{{ g }}{% endif %} · {{ g.docente }}</li>{% empty %}<li class="text-muted">Sin grupo asignado.</li>{% endfor %}</ul></div>
   {% if recuperaciones is not None %}<div class="card p-3 mb-3"><h2 class="h6">Recuperaciones</h2>
-  <table class="table table-sm mb-0">{% for r in recuperaciones %}<tr><td class="small">{{ r.sesion_origen }}<br><span class="text-muted">{{ r.get_motivo_display }}</span>{% if r.reserva_destino %}<br>→ {{ r.reserva_destino.sesion }}{% endif %}</td>
-    <td><span class="badge text-bg-{{ r.estado|color }}">{{ r.get_estado_display }}</span></td>
+  <div class="table-responsive"><table class="table table-sm mb-0">{% for r in recuperaciones %}<tr><td class="small">{{ r.sesion_origen }}<br>{% include "gestion/_detalle_recuperacion.html" with credito=r only %}
+    {% if r.reserva_destino %}<br>→ {{ r.reserva_destino.sesion }}{% endif %}</td>
+    <td><span class="badge text-bg-{{ r.estado_efectivo|color }}">{{ r.get_estado_efectivo_display }}</span>
+      <div class="small">{% include "gestion/_vencimiento_recuperacion.html" with credito=r only %}</div></td>
     <td>{% if r.vigente %}<a class="btn btn-sm btn-outline-success" href="{% url 'recuperacion_usar' r.pk %}?next={{ request.path }}">Usar<span class="visually-hidden"> recuperación de {{ r.sesion_origen }}</span></a>{% endif %}</td></tr>
-  {% empty %}<tr><td class="text-muted">Ninguna.</td></tr>{% endfor %}</table></div>{% endif %}
+  {% empty %}<tr><td class="text-muted">Ninguna.</td></tr>{% endfor %}</table></div></div>{% endif %}
   {% if cuotas is not None %}<div class="card p-3"><h2 class="h6">Cuotas</h2>
   <table class="table table-sm mb-0">{% for q in cuotas %}<tr><td>{{ q.periodo|date:"m/Y" }}</td><td>{{ q.importe }} €</td><td><span class="badge text-bg-{{ q.estado|color }}">{{ q.get_estado_display }}</span></td></tr>
   {% empty %}<tr><td class="text-muted">Sin cuotas.</td></tr>{% endfor %}</table></div>{% endif %}

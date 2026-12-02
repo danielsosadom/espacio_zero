@@ -197,6 +197,22 @@ class CambioMasivoForm(BootstrapMixin, forms.Form):
         return d
 
 
+class FechaCierreForm(BootstrapMixin, forms.Form):
+    fecha = forms.DateField(label="Fecha del cierre", widget=DateInput())
+
+
+class ConfirmarCierreForm(FechaCierreForm):
+    versiones = forms.JSONField()
+
+    def clean_versiones(self):
+        versiones = self.cleaned_data["versiones"]
+        if not isinstance(versiones, dict) or not versiones or any(
+            not k.isascii() or not k.isdecimal() or type(v) is not int or v < 1 for k, v in versiones.items()
+        ):
+            raise forms.ValidationError("Vuelve a consultar las sesiones que se van a cancelar.")
+        return versiones
+
+
 class FestivoForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = Festivo
@@ -256,7 +272,11 @@ class CambioPrecioForm(BootstrapMixin, forms.Form):
 
 
 class PoliticaForm(BootstrapMixin, forms.ModelForm):
+    caducidad_recuperacion_dias = forms.IntegerField(
+        label="Duración en días (opcional)", required=False, min_value=1,
+        help_text="Si se deja vacío, se calcula un mes natural desde el inicio de vigencia.",
+    )
+
     class Meta:
         model = Politica
-        fields = ["horas_antelacion_cancelacion", "compensar_cancelacion_centro", "caducidad_recuperacion_dias",
-                  "validada_por"]
+        fields = ["inicio_vigencia_recuperacion", "caducidad_recuperacion_dias", "validada_por"]

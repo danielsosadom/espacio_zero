@@ -1,17 +1,41 @@
 {% extends "gestion/base.html" %}
 {% load zero %}
-{% block title %}Créditos por causa del centro{% endblock %}
+{% block title %}Registro de recuperaciones{% endblock %}
 {% block content %}
-<h1 class="h4">Reservas canceladas por el centro sin crédito</h1>
-<div role="note" class="alert alert-{% if politica.compensar_cancelacion_centro %}success{% else %}warning{% endif %} small">
-{% if politica.compensar_cancelacion_centro %}La política de compensación automática está <strong>activada</strong>: las nuevas cancelaciones del centro generan crédito automáticamente.
-{% else %}La compensación por cancelaciones del centro está <strong>pendiente de validación</strong> por Zero. Estos clientes no han sido penalizados (la causa figura como del centro); puedes conceder el crédito manualmente caso a caso.{% endif %}
+<h1 class="h4">Registro de recuperaciones</h1>
+<div class="card table-responsive mb-3">
+  <table class="table table-sm mb-0">
+    <caption class="visually-hidden">Recuperaciones por cliente con origen, causa y estado</caption>
+    <thead><tr><th scope="col">Cliente</th><th scope="col">Sesión de origen</th><th scope="col">Causa</th><th scope="col">Estado</th><th scope="col">Vencimiento</th></tr></thead>
+    <tbody>
+      {% for r in creditos %}
+      <tr>
+        <td><a href="{% url 'cliente_detalle' r.cliente_id %}">{{ r.cliente }}</a></td>
+        <td>{{ r.sesion_origen }}</td>
+        <td>{% include "gestion/_detalle_recuperacion.html" with credito=r only %}</td>
+        <td><span class="badge text-bg-{{ r.estado_efectivo|color }}">{{ r.get_estado_efectivo_display }}</span></td>
+        <td>{% include "gestion/_vencimiento_recuperacion.html" with credito=r only %}</td>
+      </tr>
+      {% empty %}<tr><td colspan="5" class="text-muted p-3">Aún no se han generado recuperaciones.</td></tr>{% endfor %}
+    </tbody>
+  </table>
 </div>
+{% if creditos.has_other_pages %}
+<nav class="d-flex flex-wrap gap-2 align-items-center mb-3" aria-label="Páginas del registro de recuperaciones">
+  {% if creditos.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="?p={{ creditos.previous_page_number }}">Anterior</a>{% endif %}
+  <span class="small">Página {{ creditos.number }} de {{ creditos.paginator.num_pages }}</span>
+  {% if creditos.has_next %}<a class="btn btn-sm btn-outline-secondary" href="?p={{ creditos.next_page_number }}">Siguiente</a>{% endif %}
+</nav>
+{% endif %}
+{% if reservas %}
+<h2 class="h5">Reservas históricas pendientes de compensar</h2>
+<p class="small">Cancelaciones del centro registradas antes de la compensación automática.</p>
 <div class="card table-responsive"><table class="table table-sm mb-0">
 <thead><tr><th scope="col">Cliente</th><th scope="col">Sesión</th><th scope="col">Motivo</th><th scope="col">Aviso con</th><th scope="col"><span class="visually-hidden">Acción</span></th></tr></thead>
 {% for r in reservas %}<tr><td><a href="{% url 'cliente_detalle' r.cliente.pk %}">{{ r.cliente }}</a></td><td>{{ r.sesion }}</td><td>{{ r.sesion.get_motivo_cancelacion_display|default:"Reprogramación" }}</td>
 <td>{{ r.antelacion_cancelacion_min|minutos_a_horas }}</td>
 <td><form method="post">{% csrf_token %}<button type="submit" name="reserva" value="{{ r.pk }}" class="btn btn-sm btn-success" data-confirm="¿Conceder una recuperación a {{ r.cliente }}?">Conceder recuperación<span class="visually-hidden"> a {{ r.cliente }}</span></button></form></td></tr>
-{% empty %}<tr><td colspan="5" class="text-muted p-3">No hay reservas pendientes.</td></tr>{% endfor %}
+{% endfor %}
 </table></div>
+{% endif %}
 {% endblock %}

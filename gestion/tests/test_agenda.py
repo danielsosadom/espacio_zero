@@ -2,6 +2,8 @@
 
 from datetime import time, timedelta
 
+from django.urls import reverse
+
 from gestion import models as m
 from gestion import services as sv
 
@@ -166,23 +168,29 @@ class Traslados(Escenario):
 
 
 class OcupacionMinima(Escenario):
-    def test_alertas_por_encima_igual_y_por_debajo(self):
-        debajo = self.sesion(self.en(dias=1), minimo=3)
-        igual = self.sesion(self.en(dias=2), minimo=3)
-        encima = self.sesion(self.en(dias=3), minimo=3)
-        for s, n in ((debajo, 2), (igual, 3), (encima, 4)):
-            for i in range(n):
-                self.reservar(self.cliente(f"c{s.pk}{i}"), s)
-        alertas = sv.sesiones_baja_ocupacion()
-        self.assertIn(debajo, alertas)
-        self.assertNotIn(igual, alertas)
-        self.assertNotIn(encima, alertas)
-
-    def test_no_cancela_automaticamente(self):
-        s = self.sesion(self.en(dias=1), minimo=5)
-        sv.sesiones_baja_ocupacion()
-        s.refresh_from_db()
-        self.assertEqual(s.estado, m.Sesion.Estado.PUBLICADA)
+    def test_solo_grupal_con_una_reserva_activa_sin_autocancelacion(self):
+        grupo = m.Grupo.objects.create(nombre="Grupo piloto", nivel=self.ini, docente=self.doc1, dia_semana=0,
+                                       hora_inicio=self.en().time())
+        semi = m.Grupo.objects.create(nombre="Semiprivada", nivel=self.ini, docente=self.doc1, dia_semana=0,
+                                      hora_inicio=self.en().time(), modalidad_tipo=m.Modalidad.Tipo.SEMIPRIVADA)
+        cero = self.sesion(self.en(dias=1), grupo=grupo)
+        una = self.sesion(self.en(dias=2), grupo=grupo, minimo=1)
+        dos = self.sesion(self.en(dias=3), grupo=grupo, minimo=3)
+        otra_modalidad = self.sesion(self.en(dias=4), grupo=semi)
+        cancelada = self.sesion(self.en(dias=5), grupo=grupo, estado=m.Sesion.Estado.CANCELADA)
+        for s in (una, dos, otra_modalidad, cancelada):
+            self.reservar(self.cliente(f"c{s.pk}"), s)
+        self.reservar(self.cliente("Segunda"), dos)
+        r = self.reservar(self.cliente("Cancelada"), una)
+        r.estado = m.Reserva.Estado.CANCELADA
+        r.save(update_fields=["estado"])
+        self.assertEqual(sv.sesiones_baja_ocupacion(), [una])
+        self.assertTrue(una.alerta_una_reserva)
+        self.assertFalse(any(s.alerta_una_reserva for s in (cero, dos, otra_modalidad, cancelada)))
+        self.client.force_login(self.u_adm)
+        self.assertContains(self.client.get(reverse("ocupacion")), "1 activa")
+        una.refresh_from_db()
+        self.assertEqual(una.estado, m.Sesion.Estado.PUBLICADA)
 
     def test_cancelacion_por_baja_ocupacion_no_penaliza(self):
         s = self.sesion(self.en(horas=3), minimo=5)
@@ -190,3 +198,4 @@ class OcupacionMinima(Escenario):
         sv.cancelar_sesion_por_centro(s, m.Sesion.MotivoCancelacion.BAJA_OCUPACION)
         r.refresh_from_db()
         self.assertEqual(r.estado, m.Reserva.Estado.CANCELADA_CENTRO)
+        self.assertIsNotNone(r.recuperacion_cancelacion_id)

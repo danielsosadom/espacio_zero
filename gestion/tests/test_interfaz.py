@@ -118,7 +118,7 @@ class NormaInterfaz(TestCase):
     def _urls(self, usuario):
         c = m.Cliente.objects.filter(usuario__isnull=False, nivel__isnull=False).first()
         if usuario in ("direccion", "admin"):
-            nombres = ["inicio", "agenda", "sesiones_gestion", "generar_sesiones", "ocupacion", "clientes",
+            nombres = ["inicio", "agenda", "sesiones_gestion", "generar_sesiones", "ocupacion", "cierre_centro", "clientes",
                        "cliente_nuevo", "grupos", "grupo_nuevo", "creditos_pendientes", "notificaciones", "festivos",
                        "incidencias", "incidencia_nueva", "cuotas", "precios", "politicas", "auditoria",
                        "matriz_permisos", "ayuda"]

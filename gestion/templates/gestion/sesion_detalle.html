@@ -8,8 +8,8 @@
     <h1 class="h4 mb-1">{{ sesion.grupo.nombre|default:"Sesión" }} · {{ sesion.inicio|date:"l d/m/Y H:i" }}–{{ sesion.fin|date:"H:i" }}</h1>
     <span class="badge text-bg-{{ sesion.estado|color }}">{{ sesion.get_estado_display }}</span>
     {% if sesion.motivo_cancelacion %}<span class="badge text-bg-light border">{{ sesion.get_motivo_cancelacion_display }}</span>{% endif %}
-    <span class="text-muted ms-2">Docente: {{ sesion.docente }} · Nivel {{ sesion.nivel }} · {{ sesion.ocupacion }} de {{ sesion.capacidad }} plazas ocupadas · mínimo {{ sesion.ocupacion_minima }}</span>
-    {% if sesion.ocupacion < sesion.ocupacion_minima and sesion.estado != "cancelada" %}<div class="texto-alerta small mt-1"><span aria-hidden="true">⚠</span> Por debajo de la ocupación mínima</div>{% endif %}
+    <span class="text-muted ms-2">Docente: {{ sesion.docente }} · Nivel {{ sesion.nivel }} · {{ sesion.ocupacion }} de {{ sesion.capacidad }} plazas ocupadas</span>
+    {% if es_staff and sesion.alerta_una_reserva %}<div class="texto-alerta small mt-1"><span aria-hidden="true">⚠</span> Clase grupal con una reserva activa</div>{% endif %}
   </div>
   {% if es_staff and sesion.estado != "cancelada" %}
   <form method="post" action="{% url 'sesion_cancelar' sesion.pk %}" class="d-flex flex-wrap gap-2 align-items-end border rounded p-2"

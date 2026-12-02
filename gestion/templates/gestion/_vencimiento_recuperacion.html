@@ -1,0 +1,6 @@
+{% if credito.caduca_en %}
+  <time datetime="{{ credito.caduca_en|date:'c' }}">{{ credito.caduca_en|date:"d/m/Y H:i" }}</time>
+  <small class="d-block text-muted">SUPOSICIÓN PILOTO</small>
+{% else %}
+  <span class="text-muted">Sin vencimiento registrado</span>
+{% endif %}

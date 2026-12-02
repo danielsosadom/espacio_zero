@@ -1,0 +1,4 @@
+<span>{{ credito.get_motivo_display }}</span>
+{% if credito.motivo == "causa_centro" and credito.sesion_origen.motivo_cancelacion %}
+  <span class="d-block text-muted">{{ credito.sesion_origen.get_motivo_cancelacion_display }}</span>
+{% endif %}

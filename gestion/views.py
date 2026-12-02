@@ -1,14 +1,16 @@
+import json
 from datetime import datetime, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from . import services as sv
 from .forms import (
@@ -16,6 +18,8 @@ from .forms import (
     CambioMasivoForm,
     CambioPrecioForm,
     ClienteForm,
+    ConfirmarCierreForm,
+    FechaCierreForm,
     FestivoForm,
     FiltroSesionesForm,
     GenerarSesionesForm,
@@ -178,13 +182,18 @@ def sesion_detalle(request, pk):
     sesion = get_object_or_404(Sesion.objects.select_related("grupo", "docente", "nivel"), pk=pk)
     _check_sesion(request, sesion)
     if request.method == "POST" and puede(request.user, "agenda", "registrar_asistencia"):
-        for r in sesion.reservas.filter(estado__in=Reserva.ESTADOS_ACTIVOS):
-            val = request.POST.get(f"asistencia_{r.pk}")
-            if val in (Reserva.Estado.ASISTIDA, Reserva.Estado.NO_ASISTIDA, Reserva.Estado.CONFIRMADA):
-                if r.estado != val:
+        with transaction.atomic():
+            sesion = get_object_or_404(Sesion.objects.select_for_update(), pk=pk)
+            _check_sesion(request, sesion)
+            if sesion.estado == Sesion.Estado.CANCELADA:
+                messages.error(request, "La sesión está cancelada. La asistencia ya no se puede modificar.")
+                return redirect("sesion_detalle", pk=pk)
+            for r in sesion.reservas_activas:
+                val = request.POST.get(f"asistencia_{r.pk}")
+                if val in Reserva.ESTADOS_ACTIVOS and r.estado != val:
                     r.estado = val
                     r.save(update_fields=["estado"])
-        sv.registrar(request.user, "Registrar asistencia", sesion)
+            sv.registrar(request.user, "Registrar asistencia", sesion)
         messages.success(request, "Asistencia guardada.")
         return redirect("sesion_detalle", pk=pk)
     return render(request, "gestion/sesion_detalle.html", {
@@ -201,14 +210,46 @@ def sesion_detalle(request, pk):
 def sesion_cancelar(request, pk):
     sesion = get_object_or_404(Sesion, pk=pk)
     motivo = request.POST.get("motivo", Sesion.MotivoCancelacion.OTRO)
-    if motivo not in Sesion.MotivoCancelacion.values or motivo in ("", Sesion.MotivoCancelacion.FESTIVO):
-        motivo = Sesion.MotivoCancelacion.OTRO
     try:
         afectados = sv.cancelar_sesion_por_centro(sesion, motivo, request.user)
-        messages.success(request, f"Sesión cancelada. {len(afectados)} clientes avisados, sin penalización.")
+        messages.success(request, f"Sesión cancelada. Reservas compensadas: {len(afectados)}.")
     except sv.ReglaNegocioError as e:
         messages.error(request, str(e))
     return _volver(request, "agenda")
+
+
+@require_http_methods(["GET", "POST"])
+@permiso("agenda", "cancelar_sesion")
+def cierre_centro(request):
+    if request.method == "POST":
+        confirmacion = ConfirmarCierreForm(request.POST)
+        if not confirmacion.is_valid():
+            messages.error(request, "Vuelve a consultar las sesiones antes de confirmar el cierre.")
+            return redirect("cierre_centro")
+        fecha = confirmacion.cleaned_data["fecha"]
+        try:
+            sesiones, reservas = sv.cerrar_centro(fecha, confirmacion.cleaned_data["versiones"], request.user)
+            messages.success(request, f"Cierre registrado. Sesiones canceladas: {sesiones}. Reservas compensadas: {reservas}.")
+        except sv.ReglaNegocioError as e:
+            messages.error(request, str(e))
+        return redirect(f"{_url('cierre_centro')}?fecha={fecha.isoformat()}")
+
+    form = FechaCierreForm(request.GET if "fecha" in request.GET else None, initial={"fecha": timezone.localdate()})
+    contexto = {"form": form}
+    if form.is_valid():
+        fecha = form.cleaned_data["fecha"]
+        es_festivo = Festivo.objects.filter(fecha=fecha).exists()
+        contexto.update(fecha=fecha, es_festivo=es_festivo)
+        if not es_festivo:
+            sesiones = list(sv.sesiones_para_cierre(fecha).select_related("grupo", "docente").annotate(
+                ocupadas=Count("reservas", filter=Q(reservas__estado__in=Reserva.ESTADOS_ACTIVOS)),
+            ))
+            contexto.update(
+                sesiones=sesiones,
+                reservas=sum(s.ocupadas for s in sesiones),
+                versiones=json.dumps({s.pk: s.version for s in sesiones}),
+            )
+    return render(request, "gestion/cierre_centro.html", contexto)
 
 
 # --------------------------------------------------------------------------
@@ -341,7 +382,7 @@ def _url(nombre, *args):
 
 @permiso("ocupacion", "ver_alertas")
 def ocupacion(request):
-    dias = int(request.GET.get("dias", 14))
+    dias = {"7": 7, "30": 30}.get(request.GET.get("dias"), 14)
     return render(request, "gestion/ocupacion.html", {
         "sesiones": sv.sesiones_baja_ocupacion(hasta=timezone.now() + timedelta(days=dias)), "dias": dias,
     })
@@ -385,7 +426,7 @@ def cliente_detalle(request, pk):
         "proximas": cliente.reservas.filter(sesion__inicio__gte=timezone.now()).select_related("sesion__grupo", "sesion__docente"),
         "historial": cliente.reservas.filter(sesion__inicio__lt=timezone.now()).select_related("sesion__grupo")
         .order_by("-sesion__inicio")[:20],
-        "recuperaciones": cliente.recuperaciones.select_related("sesion_origen", "reserva_destino__sesion") if staff else None,
+        "recuperaciones": cliente.recuperaciones.select_related("sesion_origen__grupo", "reserva_destino__sesion") if staff else None,
         "cuotas": cliente.cuotas.all()[:12] if staff else None,
         "grupos": cliente.grupos.select_related("docente"),
     })
@@ -474,13 +515,15 @@ def grupo_detalle(request, pk):
 @permiso("reservas", "gestionar_propias")
 def mis_reservas(request):
     c = _cliente_actual(request)
+    momento = timezone.now()
+    creditos = c.recuperaciones.select_related("sesion_origen__grupo")
+    disponibles = Q(estado=Recuperacion.Estado.DISPONIBLE) & (Q(caduca_en__isnull=True) | Q(caduca_en__gt=momento))
     return render(request, "gestion/mis_reservas.html", {
         "c": c,
-        "proximas": c.reservas.filter(sesion__inicio__gte=timezone.now()).select_related("sesion__grupo", "sesion__docente"),
-        "recuperaciones": [r for r in c.recuperaciones.filter(estado=Recuperacion.Estado.DISPONIBLE)
-                           .select_related("sesion_origen") if r.vigente],
-        "usadas": c.recuperaciones.exclude(estado=Recuperacion.Estado.DISPONIBLE).select_related("sesion_origen")[:10],
-        "horas": Politica.actual().horas_antelacion_cancelacion,
+        "proximas": c.reservas.filter(sesion__inicio__gte=momento).select_related("sesion__grupo", "sesion__docente"),
+        "recuperaciones": creditos.filter(disponibles),
+        "historial_creditos": creditos.exclude(disponibles)[:10],
+        "horas": Politica.HORAS_ANTELACION_CANCELACION,
         "avisos": c.notificaciones.all()[:5],
     })
 
@@ -489,12 +532,12 @@ def mis_reservas(request):
 def reserva_cancelar(request, pk):
     reserva = get_object_or_404(Reserva.objects.select_related("sesion", "cliente"), pk=pk)
     _check_reserva(request, reserva)
-    horas = Politica.actual().horas_antelacion_cancelacion
+    horas = Politica.HORAS_ANTELACION_CANCELACION
     antelacion = reserva.sesion.inicio - timezone.now()
     if request.method == "POST":
         try:
             _, rec = sv.cancelar_reserva(reserva, request.user)
-            if rec:
+            if rec and rec.vigente:
                 messages.success(request, "Reserva cancelada. Tienes una recuperación disponible.")
             else:
                 messages.warning(request, "Reserva cancelada.")
@@ -577,8 +620,10 @@ def creditos_pendientes(request):
         except sv.ReglaNegocioError as e:
             messages.error(request, str(e))
         return redirect("creditos_pendientes")
+    creditos = Recuperacion.objects.select_related("cliente", "sesion_origen__grupo").order_by("-generada_en", "-pk")
     return render(request, "gestion/creditos_pendientes.html", {
-        "reservas": sv.reservas_pendientes_de_credito(), "politica": Politica.actual(),
+        "reservas": sv.reservas_pendientes_de_credito(),
+        "creditos": Paginator(creditos, 25).get_page(request.GET.get("p")),
     })
 
 
@@ -651,7 +696,7 @@ def incidencia_detalle(request, pk):
         filas.append({"a": a, "disponibles": disp, "form_sust": SustitucionForm(disp, prefix=f"s{a.pk}"),
                       "form_repro": ReprogramacionForm(prefix=f"r{a.pk}"),
                       "inscritos": a.sesion.reservas.filter(estado__in=Reserva.ESTADOS_ACTIVOS).count()})
-    return render(request, "gestion/incidencia_detalle.html", {"inc": inc, "filas": filas, "politica": Politica.actual()})
+    return render(request, "gestion/incidencia_detalle.html", {"inc": inc, "filas": filas})
 
 
 @require_POST
@@ -672,8 +717,8 @@ def afectada_resolver(request, pk, accion):
             sv.resolver_reprogramacion(a, f.cleaned_data["nuevo_inicio"], request.user, f.cleaned_data["docente"])
             messages.success(request, "Sesión reprogramada y clientes avisados.")
         elif accion == "cancelar":
-            sv.resolver_cancelacion(a, request.user)
-            messages.success(request, "Sesión cancelada por el centro, clientes avisados y sin penalización.")
+            afectados = sv.resolver_cancelacion(a, request.user)
+            messages.success(request, f"Sesión cancelada por el centro. Reservas compensadas: {len(afectados)}.")
         else:
             raise PermissionDenied
     except sv.ReglaNegocioError as e:
@@ -796,8 +841,8 @@ def politicas(request):
             p.validada_en = timezone.now()
             p.save()
             sv.registrar(request.user, "Editar políticas", p,
-                         f"12h={p.horas_antelacion_cancelacion} · compensar={p.compensar_cancelacion_centro} · "
-                         f"caducidad={p.caducidad_recuperacion_dias}")
+                         f"Vencimiento desde {p.get_inicio_vigencia_recuperacion_display().lower()}, "
+                         f"{p.caducidad_recuperacion_dias or 'un mes natural'}")
             messages.success(request, "Políticas actualizadas.")
             return redirect("politicas")
     return render(request, "gestion/politicas.html", {"form": form, "pol": pol, "editable": editable})
@@ -824,4 +869,4 @@ def matriz_permisos(request):
 # Ayuda (accesible también sin iniciar sesión)
 # ==========================================================================
 def ayuda(request):
-    return render(request, "gestion/ayuda.html", {"horas": Politica.actual().horas_antelacion_cancelacion})
+    return render(request, "gestion/ayuda.html", {"horas": Politica.HORAS_ANTELACION_CANCELACION})
