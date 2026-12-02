@@ -12,7 +12,11 @@ rutas_aplicacion = [
     path("", include("gestion.urls")),
 ]
 
-urlpatterns = [path("admin/", admin.site.urls), *rutas_aplicacion]
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("acceso/<uuid:intento>/", AccesoPorPerfil.as_view(), name="login_intento"),
+    *rutas_aplicacion,
+]
 rutas_por_ambito = {
     prefijo: (path(f"{prefijo}/", include(rutas_aplicacion)),)
     for prefijo in PREFIJOS_POR_ROL.values()

@@ -40,7 +40,7 @@ Abre [la demo local](http://127.0.0.1:8000/). La contraseña de las cuentas fict
 | `docente1` a `docente4` | Docencia | Agenda, asistencia y registro de ausencias propias |
 | `cliente1` a `cliente24` | Cliente | Sus reservas, recuperaciones y avisos |
 
-Para grabar la demo, entra con `cliente1` y usa **Otra sesión** para abrir una pestaña nueva e iniciar sesión con `admin`. Repite con `docente1`. Cliente, profesor y gestión tienen sesiones independientes en el mismo navegador. Cada pestaña conserva su perfil al recargar o al cerrar la sesión de otro perfil.
+Para grabar la demo, abre `/acceso/` en tres pestañas e inicia sesión con `cliente1`, `admin` y `docente1`, una cuenta por pestaña. También puedes abrir una pestaña de acceso con **Otra sesión**. Cada perfil conserva su sesión al recargar o al cerrar la sesión de otro.
 
 `cargar_demo --reset` borra los cambios de la demo y vuelve a crear los ejemplos. Para actualizar una copia P2 y conservar sus datos, ejecuta `migrate` sin `--reset`. Los créditos históricos conservan su fecha existente.
 

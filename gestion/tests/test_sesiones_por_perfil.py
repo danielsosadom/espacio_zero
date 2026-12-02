@@ -12,11 +12,15 @@ class SesionesPorPerfilTests(Escenario):
 
     def entrar(self, usuario, destino, acceso="/acceso/", siguiente=""):
         formulario = self.navegador.get(acceso, {"next": siguiente})
+        return self.enviar_acceso(formulario, usuario, destino)
+
+    def enviar_acceso(self, formulario, usuario, destino):
         self.assertEqual(formulario.status_code, 200)
-        respuesta = self.navegador.post(acceso, {
+        accion = formulario.context.get("accion_acceso", formulario.wsgi_request.path)
+        respuesta = self.navegador.post(accion, {
             "username": usuario.username,
             "password": "x",
-            "next": siguiente,
+            "next": formulario.context["next"],
             "csrfmiddlewaretoken": str(formulario.context["csrf_token"]),
         })
         self.assertRedirects(respuesta, destino, fetch_redirect_response=False)
@@ -27,6 +31,30 @@ class SesionesPorPerfilTests(Escenario):
         self.assertEqual(respuesta.status_code, 200)
         self.assertEqual(respuesta.wsgi_request.user, usuario)
         return respuesta
+
+    def test_tres_accesos_abiertos_antes_de_iniciar_sesion(self):
+        administracion, cliente, profesor = [self.navegador.get("/acceso/") for _ in range(3)]
+
+        self.enviar_acceso(administracion, self.u_adm, "/")
+        self.enviar_acceso(cliente, self.alumna.usuario, "/cliente/")
+        self.enviar_acceso(profesor, self.u_doc1, "/profesor/")
+
+        self.comprobar_perfil("/", self.u_adm)
+        self.comprobar_perfil("/cliente/mis-reservas/", self.alumna.usuario)
+        self.comprobar_perfil("/profesor/", self.u_doc1)
+
+    def test_pestana_permite_reintentar_despues_de_una_contrasena_incorrecta(self):
+        formulario = self.navegador.get("/acceso/")
+        accion = formulario.context["accion_acceso"]
+        respuesta = self.navegador.post(accion, {
+            "username": self.u_doc1.username,
+            "password": "incorrecta",
+            "csrfmiddlewaretoken": str(formulario.context["csrf_token"]),
+        })
+
+        self.assertContains(respuesta, "El usuario o la contraseña no son correctos")
+        self.assertEqual(respuesta.context["accion_acceso"], accion)
+        self.enviar_acceso(respuesta, self.u_doc1, "/profesor/")
 
     def test_tres_perfiles_conservan_sus_formularios_y_sus_avisos(self):
         entrada = self.entrar(self.alumna.usuario, "/cliente/")

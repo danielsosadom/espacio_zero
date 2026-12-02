@@ -14,7 +14,7 @@
   <p class="text-muted small">Entra con el usuario y la contraseña que te ha dado el centro.</p>
   {% if form.errors %}<div class="alert alert-danger" role="alert" tabindex="-1" data-enfocar><span aria-hidden="true">✕</span> El usuario o la contraseña no son correctos. Revisa mayúsculas y minúsculas e inténtalo de nuevo.</div>{% endif %}
   {% if next and user.is_authenticated %}<div class="alert alert-warning small" role="alert">Tu perfil no tiene acceso a esa página. Entra con otro usuario o vuelve al <a href="{% url 'inicio' %}">inicio</a>.</div>{% endif %}
-  <form method="post" novalidate>{% csrf_token %}
+  <form method="post"{% if accion_acceso %} action="{{ accion_acceso }}"{% endif %} novalidate>{% csrf_token %}
     <div class="mb-3">
       <label class="form-label" for="id_username">Usuario</label>
       <input id="id_username" name="username" value="{{ form.username.value|default:'' }}" class="form-control{% if form.errors %} is-invalid{% endif %}"
