@@ -40,6 +40,8 @@ Abre [la demo local](http://127.0.0.1:8000/). La contraseña de las cuentas fict
 | `docente1` a `docente4` | Docencia | Agenda, asistencia y registro de ausencias propias |
 | `cliente1` a `cliente24` | Cliente | Sus reservas, recuperaciones y avisos |
 
+Para grabar la demo, entra con `cliente1` y usa **Otra sesión** para abrir una pestaña nueva e iniciar sesión con `admin`. Repite con `docente1`. Cliente, profesor y gestión tienen sesiones independientes en el mismo navegador. Cada pestaña conserva su perfil al recargar o al cerrar la sesión de otro perfil.
+
 `cargar_demo --reset` borra los cambios de la demo y vuelve a crear los ejemplos. Para actualizar una copia P2 y conservar sus datos, ejecuta `migrate` sin `--reset`. Los créditos históricos conservan su fecha existente.
 
 El servidor de demo acepta direcciones de bucle local. Django guarda la agenda, reservas y créditos en `db.sqlite3`. Tras reiniciar puede ser preciso iniciar sesión otra vez. Define `DJANGO_SECRET_KEY` con una clave local propia si necesitas conservar la sesión entre reinicios.
