@@ -71,7 +71,10 @@
         <li class="nav-item">{% nav_link 'ayuda' 'Ayuda' %}</li>
       </ul>
       <span class="navbar-text me-3 small"><span class="visually-hidden">Sesión iniciada como </span>{{ user.get_full_name|default:user.username }} · {{ rol_nombre }}</span>
-      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-dark">Cerrar sesión</button></form>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="{{ acceso_general }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" aria-label="Abrir otra sesión en una pestaña nueva">Otra sesión</a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-dark">Cerrar sesión</button></form>
+      </div>
     </div>
     {% endif %}
   </div>

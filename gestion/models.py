@@ -357,7 +357,7 @@ class Recuperacion(models.Model):
     class Motivo(models.TextChoices):
         CANCELACION_CLIENTE = "cancelacion_cliente", "Cancelación con antelación suficiente"
         FESTIVO = "festivo", "Festivo en día habitual (1 clase/semana)"
-        CAUSA_CENTRO = "causa_centro", "Clase cancelada por el centro"
+        CAUSA_CENTRO = "causa_centro", "Cancelación por el centro"
 
     class Estado(models.TextChoices):
         DISPONIBLE = "disponible", "Disponible"

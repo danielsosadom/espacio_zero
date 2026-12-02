@@ -95,6 +95,21 @@ class Recuperaciones(Escenario):
         rec.refresh_from_db()
         self.assertEqual(rec.estado, m.Recuperacion.Estado.USADA)
 
+    def test_direccion_devuelve_el_credito_al_cancelar_una_reserva_a_ultima_hora(self):
+        c = self.cliente()
+        _, credito = sv.cancelar_reserva(self.reservar(c, self.sesion(self.en(dias=3))))
+        destino = self.sesion(self.en(dias=5))
+        reserva = sv.usar_recuperacion(credito, destino)
+
+        cancelada, devuelto = sv.cancelar_reserva(reserva, self.u_dir, momento=destino.inicio - timedelta(hours=1))
+
+        self.assertEqual(cancelada.estado, m.Reserva.Estado.CANCELADA_CENTRO)
+        self.assertEqual(cancelada.recuperacion_cancelacion_id, credito.pk)
+        self.assertEqual(devuelto.pk, credito.pk)
+        self.assertEqual(devuelto.estado, m.Recuperacion.Estado.DISPONIBLE)
+        self.assertIsNone(devuelto.reserva_destino)
+        self.assertEqual(m.Recuperacion.objects.count(), 1)
+
     def test_caducidad_configurable(self):
         pol = m.Politica.actual()
         pol.caducidad_recuperacion_dias = 30

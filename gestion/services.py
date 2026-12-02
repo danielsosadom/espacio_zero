@@ -34,6 +34,7 @@ from .models import (
     SesionAfectada,
     SolicitudCambioPrecio,
 )
+from .permisos import es_staff_centro
 
 
 class ReglaNegocioError(Exception):
@@ -411,12 +412,10 @@ def _devolver_recuperacion(rec, caducidad_minima=None):
 
 
 def cancelar_reserva(reserva: Reserva, usuario=None, momento=None):
-    """T-04.1 · Regla confirmada de 12 horas.
+    """Cancela una reserva y aplica la regla de recuperación según la causa.
 
-    antelación >= 12 h → genera derecho a recuperación.
-    antelación  < 12 h → sin recuperación.
-    Si la reserva era el uso de una recuperación: con antelación suficiente se
-    devuelve el crédito; si no, el crédito se considera consumido.
+    Una cancelación voluntaria requiere al menos 12 h para generar o devolver un crédito.
+    Una cancelación del centro compensa la reserva con cualquier antelación.
     """
     momento = momento or ahora()
     with transaction.atomic():
@@ -429,9 +428,13 @@ def cancelar_reserva(reserva: Reserva, usuario=None, momento=None):
         if antelacion <= timedelta(0):
             raise ReglaNegocioError("La sesión ya ha comenzado: no se puede cancelar.")
 
-        # Sesión reprogramada por el centro: la causa no es del cliente (no se penaliza).
-        if sesion.afectaciones.filter(resolucion=SesionAfectada.Resolucion.REPROGRAMACION).exists():
-            rec = _cancelar_reserva_por_centro(reserva, usuario, momento, "reprogramación por el centro", Politica.actual())
+        causa_centro = None
+        if es_staff_centro(usuario):
+            causa_centro = "reserva cancelada desde gestión"
+        elif sesion.afectaciones.filter(resolucion=SesionAfectada.Resolucion.REPROGRAMACION).exists():
+            causa_centro = "reprogramación por el centro"
+        if causa_centro:
+            rec = _cancelar_reserva_por_centro(reserva, usuario, momento, causa_centro, Politica.actual())
             return reserva, rec
 
         recuperable = antelacion >= timedelta(hours=Politica.HORAS_ANTELACION_CANCELACION)

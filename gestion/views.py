@@ -532,18 +532,22 @@ def mis_reservas(request):
 def reserva_cancelar(request, pk):
     reserva = get_object_or_404(Reserva.objects.select_related("sesion", "cliente"), pk=pk)
     _check_reserva(request, reserva)
-    horas = Politica.HORAS_ANTELACION_CANCELACION
-    antelacion = reserva.sesion.inicio - timezone.now()
     if request.method == "POST":
+        desde_centro = es_staff_centro(request.user)
         try:
             _, rec = sv.cancelar_reserva(reserva, request.user)
+            aviso = "Reserva cancelada por el centro." if desde_centro else "Reserva cancelada."
             if rec and rec.vigente:
-                messages.success(request, "Reserva cancelada. Tienes una recuperación disponible.")
+                sujeto = "El cliente tiene" if desde_centro else "Tienes"
+                messages.success(request, f"{aviso} {sujeto} una recuperación disponible.")
             else:
-                messages.warning(request, "Reserva cancelada.")
+                messages.warning(request, aviso)
         except sv.ReglaNegocioError as e:
             messages.error(request, str(e))
-        return _volver(request, "mis_reservas")
+        destino = _url("cliente_detalle", reserva.cliente_id) if desde_centro else "mis_reservas"
+        return _volver(request, destino)
+    horas = Politica.HORAS_ANTELACION_CANCELACION
+    antelacion = reserva.sesion.inicio - timezone.now()
     reprogramada = reserva.sesion.afectaciones.filter(resolucion=SesionAfectada.Resolucion.REPROGRAMACION).exists()
     return render(request, "gestion/reserva_cancelar.html", {
         "r": reserva, "horas": horas, "antelacion": antelacion, "reprogramada": reprogramada,

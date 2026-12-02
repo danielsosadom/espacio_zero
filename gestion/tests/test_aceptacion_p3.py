@@ -82,6 +82,44 @@ class RecorridosP3(Escenario):
                     self.assertContains(self.client.post(url, follow=True), "La reserva no está confirmada")
                     self.assertEqual(m.Recuperacion.objects.filter(sesion_origen=s).count(), 1)
 
+    def test_cancelacion_desde_ficha_se_registra_como_causa_del_centro(self):
+        persona = self.cliente("Reserva afectada", con_usuario=True)
+        sesion = self.sesion_en(1)
+        reserva = self.reservar(persona, sesion)
+        otra = self.reservar(self.cliente("Otra reserva"), sesion)
+        ficha = reverse("cliente_detalle", args=[persona.pk])
+        cancelar = reverse("reserva_cancelar", args=[reserva.pk])
+
+        self.client.force_login(self.u_adm)
+        confirmacion = self.client.get(cancelar, {"next": ficha})
+        respuesta = self.client.post(cancelar, {"next": ficha}, follow=True)
+
+        reserva.refresh_from_db()
+        self.assertEqual(reserva.estado, m.Reserva.Estado.CANCELADA_CENTRO)
+        self.assertEqual(reserva.antelacion_cancelacion_min, 60)
+        credito = reserva.recuperacion_cancelacion
+        self.assertEqual(credito.motivo, m.Recuperacion.Motivo.CAUSA_CENTRO)
+        self.assertTrue(credito.vigente)
+        self.assertContains(confirmacion, "El cliente tendrá una recuperación")
+        self.assertRedirects(respuesta, ficha)
+        self.assertContains(respuesta, "Cancelada por el centro")
+        self.assertContains(respuesta, "El cliente tiene una recuperación disponible")
+        self.assertTrue(m.RegistroCambio.objects.filter(
+            usuario=self.u_adm, accion="Cancelación por el centro", objeto="Reserva", objeto_id=str(reserva.pk),
+        ).exists())
+
+        otra.refresh_from_db()
+        sesion.refresh_from_db()
+        self.assertEqual(otra.estado, m.Reserva.Estado.CONFIRMADA)
+        self.assertEqual(sesion.estado, m.Sesion.Estado.PUBLICADA)
+        self.assertContains(self.client.post(cancelar, follow=True), "La reserva no está confirmada")
+        self.assertEqual(m.Recuperacion.objects.filter(sesion_origen=sesion).count(), 1)
+
+        self.client.force_login(persona.usuario)
+        portal = self.client.get(reverse("mis_reservas"))
+        self.assertContains(portal, "Cancelada por el centro")
+        self.assertContains(portal, "Cancelación por el centro")
+
     def test_umbral_de_12_horas_en_el_cambio_de_hora_de_canarias(self):
         canarias = ZoneInfo("Atlantic/Canary")
         momento = datetime(2026, 3, 28, 18, 0, tzinfo=canarias)
