@@ -3,9 +3,9 @@
 {% block title %}Cancelar reserva{% endblock %}
 {% block migas %}{% url 'mis_reservas' as u1 %}{% if es_staff %}{% url 'cliente_detalle' r.cliente.pk as u1 %}{% include "gestion/_migas.html" with url1=u1 txt1=r.cliente actual="Cancelar reserva" %}{% else %}{% include "gestion/_migas.html" with url1=u1 txt1="Mis reservas" actual="Cancelar reserva" %}{% endif %}{% endblock %}
 {% block content %}
-{% url_volver 'mis_reservas' as volver %}
+{% if es_staff %}{% url 'cliente_detalle' r.cliente.pk as volver %}{% else %}{% url_volver 'mis_reservas' as volver %}{% endif %}
 <div class="row justify-content-center"><div class="col-lg-6"><div class="card p-4">
-<h1 class="h5">¿Cancelar esta clase?</h1>
+<h1 class="h5">{% if es_staff %}¿Cancelar esta reserva por el centro?{% else %}¿Cancelar esta clase?{% endif %}</h1>
 <dl class="row mb-2">
   <dt class="col-sm-4">Clase</dt><dd class="col-sm-8">{{ r.sesion.grupo.nombre|default:"Sesión" }} con {{ r.sesion.docente }}</dd>
   <dt class="col-sm-4">Fecha y hora</dt><dd class="col-sm-8">{{ r.sesion.inicio|date:"l d/m/Y H:i" }}</dd>
@@ -13,6 +13,8 @@
 </dl>
 {% if antelacion.total_seconds <= 0 %}
   <div class="alert alert-danger" role="alert"><span aria-hidden="true">✕</span> La clase ya ha empezado: no se puede cancelar.</div>
+{% elif es_staff %}
+  <div class="alert alert-info"><span aria-hidden="true">i</span> El cliente tendrá una recuperación por la cancelación.</div>
 {% elif reprogramada %}
   <div class="alert alert-info"><span aria-hidden="true">i</span> El centro cambió el horario de esta clase. Si cancelas, tendrás una recuperación.</div>
 {% elif recuperable %}
@@ -23,8 +25,8 @@
 {% endif %}
 {% if antelacion.total_seconds > 0 %}
 <form method="post" class="d-flex flex-wrap gap-2" data-pagina-confirmacion>{% csrf_token %}<input type="hidden" name="next" value="{{ request.GET.next }}">
-  <button type="submit" class="btn btn-danger">Sí, cancelar la clase</button>
-  <a href="{{ volver }}" class="btn btn-outline-secondary">No, mantener mi reserva</a></form>
+  <button type="submit" class="btn btn-danger">{% if es_staff %}Sí, cancelar la reserva{% else %}Sí, cancelar la clase{% endif %}</button>
+  <a href="{{ volver }}" class="btn btn-outline-secondary">{% if es_staff %}Volver a la ficha{% else %}No, mantener mi reserva{% endif %}</a></form>
 {% else %}
 <a href="{{ volver }}" class="btn btn-outline-secondary">Volver</a>
 {% endif %}
