@@ -1,0 +1,17 @@
+{% extends "gestion/base.html" %}
+{% block title %}Alertas de ocupación{% endblock %}
+{% block content %}
+<h1 class="h4">Alertas de baja ocupación · próximos {{ dias }} días</h1>
+<div class="alert alert-secondary small" role="note">El sistema solo <strong>alerta</strong>: la cancelación automática no está autorizada (mínimo por modalidad y momento de corte pendientes de confirmar con el centro). Administración decide y, si cancela, la clase se trata como causa del centro: sin penalización para los clientes.</div>
+<form class="mb-2 d-flex gap-2 align-items-end"><div><label for="dias" class="form-label small mb-0">Periodo</label><select id="dias" name="dias" class="form-select form-select-sm">
+  <option value="7" {% if dias == 7 %}selected{% endif %}>7 días</option>
+  <option value="14" {% if dias == 14 %}selected{% endif %}>14 días</option>
+  <option value="30" {% if dias == 30 %}selected{% endif %}>30 días</option></select></div><button type="submit" class="btn btn-sm btn-outline-primary">Ver</button></form>
+<div class="card table-responsive"><table class="table table-sm mb-0">
+<thead><tr><th scope="col">Sesión</th><th scope="col">Docente</th><th scope="col">Estado</th><th scope="col">Reservas</th><th scope="col">Mínimo</th><th scope="col"><span class="visually-hidden">Acción</span></th></tr></thead>
+{% for s in sesiones %}<tr><td><a href="{% url 'sesion_detalle' s.pk %}">{{ s }}</a></td><td>{{ s.docente }}</td><td>{{ s.get_estado_display }}</td>
+<td class="texto-alerta">{{ s.ocupadas }} <span class="small">⚠ bajo mínimo</span></td><td>{{ s.ocupacion_minima }}</td>
+<td><form method="post" action="{% url 'sesion_cancelar' s.pk %}" data-confirm="¿Cancelar «{{ s }}» por baja ocupación? Se avisará a los inscritos sin penalización. No se puede deshacer.">{% csrf_token %}<input type="hidden" name="motivo" value="baja_ocupacion"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="btn btn-sm btn-outline-danger">Cancelar la clase<span class="visually-hidden"> {{ s }}</span></button></form></td></tr>
+{% empty %}<tr><td colspan="6" class="text-muted p-3">Ninguna sesión por debajo del mínimo.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% if form.errors %}
+<div class="alert alert-danger resumen-errores" role="alert" tabindex="-1" data-enfocar>
+  <h2 class="h6 mb-1"><span aria-hidden="true">✕</span> No se ha guardado. Revisa {% if form.errors|length == 1 %}este dato{% else %}estos datos{% endif %}:</h2>
+  <ul class="mb-0 small">
+    {% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}
+    {% for f in form %}{% for e in f.errors %}<li><a href="#{{ f.id_for_label }}" class="alert-link">{{ f.label }}</a>: {{ e }}</li>{% endfor %}{% endfor %}
+  </ul>
+</div>
+{% endif %}

@@ -1,0 +1,24 @@
+{% extends "gestion/base.html" %}
+{% block title %}Clientes{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">{% if es_staff %}Clientes{% else %}Mis alumnos{% endif %}</h1>
+  {% if es_staff %}<a href="{% url 'cliente_nuevo' %}" class="btn btn-success"><span aria-hidden="true">+</span> Nuevo cliente</a>{% endif %}
+</div>
+<form class="d-flex flex-wrap gap-2 mb-3 align-items-end" role="search"><div><label for="buscar-cli" class="form-label small mb-0">Buscar por nombre o email</label><input id="buscar-cli" type="search" name="q" value="{{ q }}" class="form-control"></div>
+  <div class="form-check align-self-center"><input class="form-check-input" type="checkbox" name="sin_valorar" value="1" id="sv" {% if request.GET.sin_valorar %}checked{% endif %}><label class="form-check-label" for="sv">Solo sin valoración de nivel</label></div>
+  <button type="submit" class="btn btn-outline-primary">Buscar</button>{% if q or request.GET.sin_valorar %}<a href="{% url 'clientes' %}" class="btn btn-link">Quitar filtros</a>{% endif %}</form>
+<p class="small text-muted" aria-live="polite">{{ clientes|length }} resultado{{ clientes|length|pluralize }}</p>
+<div class="card table-responsive"><table class="table table-sm table-hover mb-0">
+<caption class="visually-hidden">Listado de clientes</caption>
+<thead><tr><th scope="col">Nombre</th>{% if es_staff %}<th scope="col">Email</th><th scope="col">Teléfono</th>{% endif %}<th scope="col">Modalidad</th><th scope="col">Nivel</th><th scope="col">Estado</th><th scope="col"><span class="visually-hidden">Acciones</span></th></tr></thead>
+{% for c in clientes %}<tr>
+  <td><a href="{% url 'cliente_detalle' c.pk %}">{{ c }}</a></td>
+  {% if es_staff %}<td>{{ c.email }}</td><td>{{ c.telefono }}</td>{% endif %}
+  <td>{{ c.modalidad|default:"—" }}</td>
+  <td>{% if c.nivel %}{{ c.nivel }}{% else %}<span class="badge text-bg-warning">Sin valorar</span>{% endif %}</td>
+  <td>{% if c.activo %}Activo{% else %}<span class="text-muted">Baja</span>{% endif %}</td>
+  <td><a href="{% url 'cliente_valorar' c.pk %}" class="btn btn-sm btn-outline-secondary">Valorar nivel<span class="visually-hidden"> de {{ c }}</span></a></td>
+</tr>{% empty %}<tr><td colspan="7" class="text-muted p-3">No hay clientes que coincidan con la búsqueda.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

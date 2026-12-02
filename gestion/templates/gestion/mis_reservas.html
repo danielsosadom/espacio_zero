@@ -1,0 +1,37 @@
+{% extends "gestion/base.html" %}
+{% load zero %}
+{% block title %}Mis reservas{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1">Hola, {{ c.nombre }}</h1>
+<p class="text-muted">{{ c.modalidad|default:"Sin modalidad" }} · {% if c.nivel %}Nivel {{ c.nivel }}{% else %}pendiente de valoración de nivel{% endif %}</p>
+{% if not c.nivel %}<div class="alert alert-warning" role="note"><span aria-hidden="true">!</span> Aún no tienes valoración de nivel. Pídela en recepción para poder entrar en un grupo.</div>{% endif %}
+<div class="alert alert-light border small" role="note">
+  <strong>Recuerda:</strong> puedes cambiar de clase cualquier día a otra sesión de tu nivel con plaza libre.
+  Si cancelas con <strong>{{ horas }} horas o más</strong> de antelación tendrás una recuperación; con menos, no. <a href="{% url 'ayuda' %}">Más ayuda</a>
+</div>
+<div class="row g-3">
+<div class="col-lg-8"><section class="card p-3" aria-labelledby="t-proximas">
+<h2 class="h6" id="t-proximas">Próximas clases</h2>
+<div class="table-responsive"><table class="table table-sm mb-0">
+<thead><tr><th scope="col">Fecha y hora</th><th scope="col">Clase</th><th scope="col">Estado</th><th scope="col"><span class="visually-hidden">Acciones</span></th></tr></thead>
+{% for r in proximas %}<tr><td class="text-nowrap">{{ r.sesion.inicio|date:"l d/m H:i" }}</td><td>{{ r.sesion.grupo.nombre|default:"Sesión" }} · {{ r.sesion.docente }}</td>
+<td><span class="badge text-bg-{{ r.estado|color }}">{{ r.get_estado_display }}</span>{% if r.origen != "habitual" %} <span class="badge text-bg-light border">{{ r.get_origen_display }}</span>{% endif %}</td>
+<td class="text-end text-nowrap">{% if r.estado == "confirmada" %}
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'reserva_trasladar' r.pk %}">Cambiar de clase<span class="visually-hidden"> del {{ r.sesion.inicio|date:"l d/m H:i" }}</span></a>
+  <a class="btn btn-sm btn-outline-danger" href="{% url 'reserva_cancelar' r.pk %}">Cancelar<span class="visually-hidden"> la clase del {{ r.sesion.inicio|date:"l d/m H:i" }}</span></a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-muted">No tienes clases próximas. {% if recuperaciones %}Puedes usar una recuperación (a la derecha).{% endif %}</td></tr>{% endfor %}
+</table></div></section></div>
+<div class="col-lg-4">
+  <section class="card p-3 mb-3" aria-labelledby="t-recup">
+  <h2 class="h6" id="t-recup">Recuperaciones disponibles <span class="badge text-bg-success">{{ recuperaciones|length }}</span></h2>
+  {% for r in recuperaciones %}<div class="d-flex justify-content-between align-items-center mb-2 gap-2"><div class="small">{{ r.get_motivo_display }}<br><span class="text-muted">De la clase del {{ r.sesion_origen.inicio|date:"d/m H:i" }}{% if r.caduca_en %} · caduca el {{ r.caduca_en|date:"d/m/Y" }}{% endif %}</span></div>
+    <a class="btn btn-sm btn-success" href="{% url 'recuperacion_usar' r.pk %}">Reservar<span class="visually-hidden"> recuperación de la clase del {{ r.sesion_origen.inicio|date:"d/m H:i" }}</span></a></div>
+  {% empty %}<p class="text-muted small mb-0">No tienes recuperaciones pendientes.</p>{% endfor %}
+  {% if usadas %}<hr><h3 class="h6 small">Historial</h3><ul class="list-unstyled small text-muted mb-0">{% for u in usadas %}<li>{{ u.sesion_origen.inicio|date:"d/m" }} · {{ u.get_estado_display }}</li>{% endfor %}</ul>{% endif %}
+  </section>
+  <section class="card p-3" aria-labelledby="t-avisos"><h2 class="h6" id="t-avisos">Últimos avisos</h2>
+  {% for a in avisos %}<div class="small mb-2"><strong>{{ a.asunto }}</strong> <span class="text-muted">{{ a.creada_en|date:"d/m H:i" }}</span><br>{{ a.cuerpo|truncatechars:140 }}</div>
+  {% empty %}<p class="text-muted small mb-0">Sin avisos.</p>{% endfor %}
+  <a href="{% url 'notificaciones' %}" class="small">Ver todos los avisos</a></section>
+</div></div>
+{% endblock %}

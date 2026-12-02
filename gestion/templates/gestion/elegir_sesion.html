@@ -1,0 +1,19 @@
+{% extends "gestion/base.html" %}
+{% load zero %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block migas %}{% url 'mis_reservas' as u1 %}{% if es_staff %}{% include "gestion/_migas.html" with actual=titulo %}{% else %}{% include "gestion/_migas.html" with url1=u1 txt1="Mis reservas" actual=titulo %}{% endif %}{% endblock %}
+{% block content %}
+{% url_volver 'mis_reservas' as volver %}
+<h1 class="h4">{{ titulo }}</h1>
+<div class="alert alert-light border small" role="note">{{ ayuda }} Elige una sesión y pulsa «{{ boton }}».</div>
+<div class="card table-responsive"><table class="table table-sm table-hover mb-0">
+<caption class="visually-hidden">Sesiones disponibles</caption>
+<thead><tr><th scope="col">Fecha</th><th scope="col">Hora</th><th scope="col">Clase</th><th scope="col">Docente</th><th scope="col">Plazas libres</th><th scope="col"><span class="visually-hidden">Acción</span></th></tr></thead>
+{% for s in sesiones %}<tr><td>{{ s.inicio|date:"l d/m" }}</td><td>{{ s.inicio|date:"H:i" }}</td><td>{{ s.grupo.nombre|default:"Sesión" }}</td><td>{{ s.docente }}</td>
+<td>{{ s.libres }} de {{ s.capacidad }}</td>
+<td><form method="post">{% csrf_token %}<input type="hidden" name="destino" value="{{ s.pk }}"><input type="hidden" name="next" value="{{ request.GET.next }}">
+<button type="submit" class="btn btn-sm btn-success">{{ boton }}<span class="visually-hidden">: {{ s.inicio|date:"l d/m H:i" }}</span></button></form></td></tr>
+{% empty %}<tr><td colspan="6" class="text-muted p-3">Ahora mismo no hay sesiones compatibles con plaza libre. Vuelve a mirar más adelante o consulta en recepción.</td></tr>{% endfor %}
+</table></div>
+<a href="{{ volver }}" class="btn btn-outline-secondary mt-3">Volver sin cambiar nada</a>
+{% endblock %}

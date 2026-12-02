@@ -1,0 +1,12 @@
+{% extends "gestion/base.html" %}
+{% block title %}Registro de cambios{% endblock %}
+{% block content %}
+<h1 class="h4">Registro de cambios (trazabilidad)</h1>
+<form class="d-flex gap-2 mb-3 align-items-end" role="search"><div><label for="buscar-aud" class="form-label small mb-0">Buscar por acción o detalle</label><input id="buscar-aud" type="search" name="q" value="{{ request.GET.q }}" class="form-control"></div><button type="submit" class="btn btn-outline-primary">Buscar</button></form>
+<div class="card table-responsive"><table class="table table-sm mb-0">
+<thead><tr><th scope="col">Fecha</th><th scope="col">Usuario</th><th scope="col">Acción</th><th scope="col">Objeto</th><th scope="col">Detalle</th></tr></thead>
+{% for c in pagina %}<tr><td class="text-nowrap">{{ c.fecha|date:"d/m/Y H:i:s" }}</td><td>{{ c.usuario|default:"sistema" }}</td><td>{{ c.accion }}</td><td>{{ c.objeto }} {{ c.objeto_id }}</td><td class="small">{{ c.detalle }}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted p-3">Sin registros.</td></tr>{% endfor %}
+</table></div>
+{% if pagina.has_other_pages %}<nav class="mt-2" aria-label="Páginas del registro">{% if pagina.has_previous %}<a href="?p={{ pagina.previous_page_number }}&q={{ request.GET.q }}">← Anteriores</a>{% endif %} Página {{ pagina.number }}/{{ pagina.paginator.num_pages }} {% if pagina.has_next %}<a href="?p={{ pagina.next_page_number }}&q={{ request.GET.q }}">Siguientes →</a>{% endif %}</nav>{% endif %}
+{% endblock %}

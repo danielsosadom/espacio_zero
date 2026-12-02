@@ -1,0 +1,10 @@
+<div class="{% if compacto %}mb-0{% else %}mb-3{% endif %}">
+  {% if f.widget_type == "checkbox" %}
+    <div class="form-check">{{ f }} <label class="form-check-label" for="{{ f.id_for_label }}">{{ f.label }}</label></div>
+  {% else %}
+    <label class="form-label{% if compacto %} small mb-0{% endif %}" for="{{ f.id_for_label }}">{{ f.label }}{% if f.field.required %} <span class="text-danger" aria-hidden="true">*</span>{% endif %}</label>
+    {{ f }}
+  {% endif %}
+  {% if f.help_text %}<div class="form-text" id="{{ f.auto_id }}_ayuda">{{ f.help_text }}</div>{% endif %}
+  {% if f.errors %}<div class="invalid-feedback d-block" id="{{ f.auto_id }}_error">{% for e in f.errors %}{{ e }}{% if not forloop.last %} {% endif %}{% endfor %}</div>{% endif %}
+</div>

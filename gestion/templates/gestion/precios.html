@@ -1,0 +1,24 @@
+{% extends "gestion/base.html" %}
+{% load zero %}
+{% block title %}Precios{% endblock %}
+{% block content %}
+<h1 class="h4">Modalidades y precios</h1>
+<div class="alert alert-light border small">Los cambios de precio requieren el visto bueno de dirección. Administración los solicita; dirección los aprueba o rechaza.</div>
+<div class="row g-3">
+<div class="col-lg-6"><div class="card table-responsive"><table class="table table-sm mb-0">
+<thead><tr><th scope="col">Modalidad</th><th scope="col">Tipo</th><th scope="col">Clases/semana</th><th scope="col" class="text-end">Precio mensual</th></tr></thead>
+{% for m in modalidades %}<tr><td>{{ m }}</td><td>{{ m.get_tipo_display }}</td><td>{{ m.clases_semanales }}</td><td class="text-end">{{ m.precio_mensual }} €</td></tr>{% endfor %}
+</table></div>
+<div class="card p-3 mt-3"><h2 class="h6">Solicitar cambio</h2>
+<form method="post" class="row g-2 align-items-start" novalidate>{% csrf_token %}{% include "gestion/_errores_form.html" %}
+<div class="col-sm">{% campo form.modalidad compacto=True %}</div><div class="col-sm">{% campo form.precio_nuevo compacto=True %}</div>
+<div class="col-12"><button type="submit" class="btn btn-primary">Enviar a dirección para aprobar</button></div></form></div></div>
+<div class="col-lg-6"><div class="card table-responsive"><table class="table table-sm mb-0">
+<thead><tr><th scope="col">Fecha</th><th scope="col">Modalidad</th><th scope="col">Cambio</th><th scope="col">Estado</th><th scope="col"><span class="visually-hidden">Acciones</span></th></tr></thead>
+{% for s in solicitudes %}<tr><td>{{ s.solicitada_en|date:"d/m/Y" }}<br><span class="small text-muted">{{ s.solicitada_por }}</span></td><td>{{ s.modalidad }}</td><td>{{ s.precio_anterior }} → <strong>{{ s.precio_nuevo }}</strong> €</td>
+<td><span class="badge text-bg-{{ s.estado|color }}">{{ s.get_estado_display }}</span>{% if s.resuelta_por %}<br><span class="small text-muted">{{ s.resuelta_por }}</span>{% endif %}</td>
+<td>{% if puede_aprobar and s.estado == "pendiente" %}<form method="post" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="resolver" value="{{ s.pk }}">
+<button type="submit" name="aprobar" value="1" class="btn btn-sm btn-success" data-confirm="¿Aprobar el nuevo precio de {{ s.precio_nuevo }} € para {{ s.modalidad }}?">Aprobar</button><button type="submit" name="aprobar" value="0" class="btn btn-sm btn-outline-danger" data-confirm="¿Rechazar esta solicitud de cambio de precio?">Rechazar</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted p-3">Sin solicitudes.</td></tr>{% endfor %}
+</table></div></div></div>
+{% endblock %}

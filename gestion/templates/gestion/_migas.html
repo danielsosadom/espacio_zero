@@ -1,0 +1,6 @@
+<nav aria-label="Ruta de navegación"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'inicio' %}">Inicio</a></li>
+  {% if url1 %}<li class="breadcrumb-item"><a href="{{ url1 }}">{{ txt1 }}</a></li>{% endif %}
+  {% if url2 %}<li class="breadcrumb-item"><a href="{{ url2 }}">{{ txt2 }}</a></li>{% endif %}
+  <li class="breadcrumb-item active" aria-current="page">{{ actual }}</li>
+</ol></nav>

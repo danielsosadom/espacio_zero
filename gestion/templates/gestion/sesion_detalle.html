@@ -1,0 +1,54 @@
+{% extends "gestion/base.html" %}
+{% load zero %}
+{% block title %}{{ sesion.grupo.nombre|default:"Sesión" }} · {{ sesion.inicio|date:"d/m H:i" }}{% endblock %}
+{% block migas %}{% url 'agenda' as u1 %}{% include "gestion/_migas.html" with url1=u1 txt1="Agenda" actual="Detalle de la sesión" %}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
+  <div>
+    <h1 class="h4 mb-1">{{ sesion.grupo.nombre|default:"Sesión" }} · {{ sesion.inicio|date:"l d/m/Y H:i" }}–{{ sesion.fin|date:"H:i" }}</h1>
+    <span class="badge text-bg-{{ sesion.estado|color }}">{{ sesion.get_estado_display }}</span>
+    {% if sesion.motivo_cancelacion %}<span class="badge text-bg-light border">{{ sesion.get_motivo_cancelacion_display }}</span>{% endif %}
+    <span class="text-muted ms-2">Docente: {{ sesion.docente }} · Nivel {{ sesion.nivel }} · {{ sesion.ocupacion }} de {{ sesion.capacidad }} plazas ocupadas · mínimo {{ sesion.ocupacion_minima }}</span>
+    {% if sesion.ocupacion < sesion.ocupacion_minima and sesion.estado != "cancelada" %}<div class="texto-alerta small mt-1"><span aria-hidden="true">⚠</span> Por debajo de la ocupación mínima</div>{% endif %}
+  </div>
+  {% if es_staff and sesion.estado != "cancelada" %}
+  <form method="post" action="{% url 'sesion_cancelar' sesion.pk %}" class="d-flex flex-wrap gap-2 align-items-end border rounded p-2"
+        data-confirm="¿Cancelar la sesión por causa del centro? Se avisará a los inscritos y no se les penalizará. Esta acción no se puede deshacer.">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.path }}">
+    <div><label for="motivo-cancel" class="form-label small mb-0">Motivo de la cancelación</label>
+    <select id="motivo-cancel" name="motivo" class="form-select form-select-sm"><option value="baja_ocupacion">Baja ocupación</option><option value="ausencia_docente">Ausencia docente</option><option value="otro">Otro</option></select></div>
+    <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">Cancelar sesión</button>
+  </form>{% endif %}
+</div>
+<div class="row g-3">
+<div class="col-lg-7"><section class="card p-3" aria-labelledby="t-reservas">
+  <h2 class="h6" id="t-reservas">Reservas ({{ reservas|length }})</h2>
+  <form method="post">{% csrf_token %}
+  <div class="table-responsive"><table class="table table-sm">
+    <thead><tr><th scope="col">Cliente</th><th scope="col">Tipo de reserva</th><th scope="col">Estado</th>{% if puede_asistencia %}<th scope="col">Asistencia</th>{% endif %}</tr></thead>
+    {% for r in reservas %}
+    <tr><td>{% if es_staff %}<a href="{% url 'cliente_detalle' r.cliente.pk %}">{{ r.cliente }}</a>{% else %}{{ r.cliente }}{% endif %}</td>
+      <td>{{ r.get_origen_display }}</td>
+      <td><span class="badge text-bg-{{ r.estado|color }}">{{ r.get_estado_display }}</span>
+        {% if r.antelacion_cancelacion_min is not None %}<span class="small text-muted">(avisó con {{ r.antelacion_cancelacion_min|minutos_a_horas }})</span>{% endif %}</td>
+      {% if puede_asistencia %}<td>{% if r.estado == "confirmada" or r.estado == "asistida" or r.estado == "no_asistida" %}
+        <select name="asistencia_{{ r.pk }}" class="form-select form-select-sm" aria-label="Asistencia de {{ r.cliente }}">
+          <option value="confirmada" {% if r.estado == "confirmada" %}selected{% endif %}>Sin marcar</option>
+          <option value="asistida" {% if r.estado == "asistida" %}selected{% endif %}>Asistió</option>
+          <option value="no_asistida" {% if r.estado == "no_asistida" %}selected{% endif %}>No asistió</option>
+        </select>{% endif %}</td>{% endif %}
+    </tr>{% empty %}<tr><td colspan="4" class="text-muted">Nadie ha reservado esta sesión.</td></tr>{% endfor %}
+  </table></div>
+  {% if puede_asistencia and reservas %}<button type="submit" class="btn btn-sm btn-success">Guardar asistencia</button>{% endif %}
+  </form>
+</section></div>
+<div class="col-lg-5">
+  {% if afectaciones %}<section class="card p-3 mb-3" aria-labelledby="t-inc"><h2 class="h6" id="t-inc">Incidencias docentes</h2>
+    {% for a in afectaciones %}<div class="small">Ausencia de {{ a.incidencia.docente }} · aviso con {{ a.antelacion_texto }} · <span class="badge text-bg-{{ a.resolucion|color }}">{{ a.get_resolucion_display }}</span>
+    {% if es_staff %}<a href="{% url 'incidencia_detalle' a.incidencia.pk %}">Gestionar la incidencia</a>{% endif %}</div>{% endfor %}</section>{% endif %}
+  {% if es_staff %}<section class="card p-3" aria-labelledby="t-traza"><h2 class="h6" id="t-traza">Historial de cambios</h2>
+    <ul class="list-unstyled small mb-0">{% for c in cambios %}<li>{{ c.fecha|date:"d/m H:i" }} · <strong>{{ c.accion }}</strong> · {{ c.detalle }} ({{ c.usuario|default:"sistema" }})</li>{% empty %}<li class="text-muted">Sin cambios registrados.</li>{% endfor %}</ul>
+    <p class="small text-muted mt-2 mb-0">Versión {{ sesion.version }}</p>
+  </section>{% endif %}
+</div></div>
+{% endblock %}

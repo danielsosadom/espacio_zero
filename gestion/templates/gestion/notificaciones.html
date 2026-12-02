@@ -1,0 +1,14 @@
+{% extends "gestion/base.html" %}
+{% block title %}Avisos{% endblock %}
+{% block content %}
+<h1 class="h4">Avisos</h1>
+<p class="small text-muted">Canal de pruebas: correo electrónico (consola). No hay integración con WhatsApp.</p>
+<div class="card table-responsive"><table class="table table-sm mb-0">
+<thead><tr><th scope="col">Fecha</th>{% if es_staff %}<th scope="col">Destinatario</th>{% endif %}<th scope="col">Asunto</th><th scope="col">Mensaje</th><th scope="col">Correo</th></tr></thead>
+{% for a in avisos %}<tr><td class="text-nowrap">{{ a.creada_en|date:"d/m/Y H:i" }}</td>
+{% if es_staff %}<td>{{ a.cliente|default:a.docente }}</td>{% endif %}
+<td>{{ a.asunto }}</td><td class="small">{{ a.cuerpo }}</td><td>{% if a.enviada %}<span aria-hidden="true">✓</span> Enviado{% else %}<span class="text-muted">Solo registrado</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted p-3">Sin avisos.</td></tr>{% endfor %}
+</table></div>
+{% if avisos.has_other_pages %}<nav class="mt-2" aria-label="Páginas de avisos">{% if avisos.has_previous %}<a href="?p={{ avisos.previous_page_number }}">← Anteriores</a>{% endif %} Página {{ avisos.number }}/{{ avisos.paginator.num_pages }} {% if avisos.has_next %}<a href="?p={{ avisos.next_page_number }}">Siguientes →</a>{% endif %}</nav>{% endif %}
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "gestion/base.html" %}
+{% load zero %}
+{% block title %}Cuotas{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h4 mb-0">Cuotas · {{ periodo|date:"F Y" }}</h1>
+  <form class="d-flex gap-2 align-items-end"><div><label for="periodo" class="form-label small mb-0">Mes</label><input id="periodo" type="month" name="periodo" value="{{ periodo|date:'Y-m' }}" class="form-control"></div><button type="submit" class="btn btn-outline-secondary">Ver mes</button></form>
+</div>
+<div class="alert alert-warning small" role="note"><span aria-hidden="true">!</span> Prototipo: los borradores <strong>no tienen validez fiscal</strong> y las fechas de cobro son un calendario interno. No se emiten facturas reales ni se envían órdenes al banco hasta validarlo con la gestoría.</div>
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <form method="post">{% csrf_token %}<button type="submit" name="accion" value="generar" class="btn btn-success">Generar cuotas del mes</button></form>
+  <form method="post">{% csrf_token %}<button type="submit" name="accion" value="borradores" class="btn btn-primary" data-confirm="Se creará un lote con {{ sin_borrador }} borradores de factura (sin validez fiscal). ¿Continuar?" {% if not sin_borrador %}disabled data-siempre-desactivado{% endif %}>Generar borradores por lote ({{ sin_borrador }})</button></form>
+  <span class="align-self-center small">Total {{ tot.total|default:0 }} € · cobrado {{ tot.pagado|default:0 }} €</span>
+</div>
+<div class="row g-3">
+<div class="col-lg-8">
+<form method="post">{% csrf_token %}
+<div class="card table-responsive"><table class="table table-sm mb-0">
+<thead><tr><th scope="col"><input type="checkbox" class="form-check-input" data-check-all="sel" aria-label="Seleccionar todas las cuotas pendientes"></th><th scope="col">Cliente</th><th scope="col">Modalidad</th><th scope="col">Importe</th><th scope="col">Cobro previsto</th><th scope="col">Estado</th><th scope="col">Borrador</th><th scope="col"><span class="visually-hidden">Acción</span></th></tr></thead>
+{% for q in cuotas %}<tr><td><input type="checkbox" class="form-check-input" name="sel" value="{{ q.pk }}" aria-label="Seleccionar cuota de {{ q.cliente }}" {% if q.estado == "pagada" %}disabled{% endif %}></td>
+<td>{{ q.cliente }}</td><td>{{ q.modalidad }}</td><td>{{ q.importe }} €</td><td>{{ q.fecha_cobro_prevista|date:"d/m/Y"|default:"—" }}</td>
+<td><span class="badge text-bg-{{ q.estado|color }}">{{ q.get_estado_display }}</span>{% if q.pagada_en %} <span class="small text-muted">{{ q.pagada_en|date:"d/m" }}</span>{% endif %}</td>
+<td>{% if q.borrador %}<a href="{% url 'borrador_ver' q.borrador.pk %}">{{ q.borrador.referencia }}</a>{% else %}—{% endif %}</td>
+<td>{% if q.estado == "pendiente" %}<button type="submit" name="accion" value="pagada:{{ q.pk }}" formaction="?periodo={{ periodo|date:'Y-m' }}" class="btn btn-sm btn-outline-success" data-confirm="¿Marcar como pagada la cuota de {{ q.cliente }} ({{ q.importe }} €)?">Marcar pagada<span class="visually-hidden">: {{ q.cliente }}</span></button>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="8" class="text-muted p-3">No hay cuotas para este periodo. Pulsa «Generar cuotas del mes».</td></tr>{% endfor %}
+</table></div>
+<fieldset class="d-flex flex-wrap gap-2 align-items-end mt-2"><legend class="visually-hidden">Programar fecha de cobro</legend><div>{% campo form_cobro.fecha compacto=True %}</div>
+<button type="submit" name="accion" value="programar" class="btn btn-outline-primary" data-requiere-seleccion="sel">Aplicar a las seleccionadas</button><span class="small" aria-live="polite" data-contador="sel"></span></fieldset>
+</form>
+</div>
+<div class="col-lg-4">
+  <div class="card p-3 mb-3"><h2 class="h6">Simulación de remesa (pendientes)</h2>
+  <table class="table table-sm mb-0">{% for g in remesa %}<tr><td>{{ g.fecha|date:"d/m/Y"|default:"Sin fecha" }}</td><td>{{ g.cuotas|length }} cuotas</td><td class="text-end">{{ g.total }} €</td></tr>
+  {% empty %}<tr><td class="text-muted">Nada pendiente.</td></tr>{% endfor %}</table></div>
+  <div class="card p-3"><h2 class="h6">Lotes de borradores</h2>
+  <ul class="list-unstyled mb-0">{% for l in lotes %}<li><a href="{% url 'lote_detalle' l.pk %}">Lote {{ l.pk }}</a> · {{ l.creado_en|date:"d/m H:i" }} · {{ l.num_borradores }} borradores · {{ l.total }} €</li>
+  {% empty %}<li class="text-muted">Ninguno.</li>{% endfor %}</ul></div>
+</div></div>
+{% endblock %}

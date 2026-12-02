@@ -1,0 +1,41 @@
+{% extends "gestion/base.html" %}
+{% load zero %}
+{% block title %}Ausencia de {{ inc.docente }}{% endblock %}
+{% block migas %}{% url 'incidencias' as u1 %}{% include "gestion/_migas.html" with url1=u1 txt1="Ausencias docentes" actual="Detalle" %}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1">Ausencia de {{ inc.docente }}</h1>
+<p class="text-muted">{{ inc.inicio|date:"l d/m/Y H:i" }} → {{ inc.fin|date:"l d/m/Y H:i" }} · Motivo operativo: {{ inc.motivo_operativo }} · registrada el {{ inc.registrada_en|date:"d/m H:i" }} por {{ inc.registrada_por|default:"—" }}
+ · <span class="badge text-bg-{{ inc.estado|color }}">{{ inc.get_estado_display }}</span></p>
+<div class="alert alert-light border small" role="note">
+  <strong>Circuito de incidencia docente</strong> (distinto a la cancelación del cliente): para cada clase afectada, administración aprueba una <em>sustitución</em> (docente apto y sin solapamientos), una <em>reprogramación</em> o la <em>cancelación por el centro</em>.
+  Los avisos con menos de 12 h se marcan como <span class="badge text-bg-danger">URGENTE</span>. Nunca se aplica al cliente la penalización de &lt;12 h.
+  Compensación automática: {% if politica.compensar_cancelacion_centro %}<strong>activada</strong>{% else %}<strong>pendiente de validación</strong> (se puede conceder manualmente){% endif %}.
+</div>
+{% for f in filas %}{% with a=f.a %}
+<div class="card p-3 mb-3 {% if a.resolucion == 'pendiente' and a.urgente %}border border-danger{% endif %}">
+  <div class="d-flex flex-wrap justify-content-between gap-2">
+    <div><strong><a href="{% url 'sesion_detalle' a.sesion.pk %}">{{ a.sesion.grupo.nombre|default:"Sesión" }}</a></strong> · {{ a.inicio_original|date:"l d/m H:i" }} · {{ f.inscritos }} inscritos ·
+      aviso con {{ a.antelacion_texto }} {% if a.urgente %}<span class="badge text-bg-danger">URGENTE &lt; 12 h</span>{% else %}<span class="badge text-bg-secondary">≥ 12 h</span>{% endif %}</div>
+    <div><span class="badge text-bg-{{ a.resolucion|color }}">{{ a.get_resolucion_display }}</span>
+      {% if a.sustituto %} → {{ a.sustituto }}{% endif %}{% if a.nuevo_inicio %} → {{ a.nuevo_inicio|date:"d/m H:i" }}{% endif %}
+      {% if a.aprobada_por %}<span class="small text-muted">(aprobado por {{ a.aprobada_por }} el {{ a.aprobada_en|date:"d/m H:i" }})</span>{% endif %}</div>
+  </div>
+  {% if a.resolucion == "pendiente" %}
+  <div class="row g-2 mt-2">
+    <div class="col-md-4"><form method="post" action="{% url 'afectada_resolver' a.pk 'sustituir' %}" class="border rounded p-2 h-100">{% csrf_token %}
+      <div class="small fw-semibold mb-1">Sustitución</div>
+      {% if f.disponibles %}{% campo f.form_sust.sustituto compacto=True %}<button type="submit" class="btn btn-sm btn-primary mt-2">Aprobar sustituto</button>
+      {% else %}<div class="small text-muted">No hay docentes aptos disponibles a esa hora.</div>{% endif %}</form></div>
+    <div class="col-md-5"><form method="post" action="{% url 'afectada_resolver' a.pk 'reprogramar' %}" class="border rounded p-2 h-100">{% csrf_token %}
+      <div class="small fw-semibold mb-1">Reprogramación</div>
+      <div class="d-flex flex-wrap gap-2"><div>{% campo f.form_repro.nuevo_inicio compacto=True %}</div><div>{% campo f.form_repro.docente compacto=True %}</div></div>
+      <button type="submit" class="btn btn-sm btn-primary mt-2" data-confirm="Se cambiará la fecha de la clase y se avisará a los inscritos. ¿Reprogramar?">Reprogramar</button></form></div>
+    <div class="col-md-3"><form method="post" action="{% url 'afectada_resolver' a.pk 'cancelar' %}" class="border rounded p-2 h-100" data-confirm="¿Cancelar la clase por causa del centro? Se avisará a los inscritos. No se puede deshacer.">{% csrf_token %}
+      <div class="small fw-semibold mb-1">Sin alternativa</div>
+      <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar la clase</button>
+      <div class="form-text">Se avisa a los inscritos sin penalización.</div></form></div>
+  </div>{% endif %}
+</div>{% endwith %}
+{% empty %}<div class="alert alert-success">Esta ausencia no afecta a ninguna sesión.</div>{% endfor %}
+<a href="{% url 'incidencias' %}" class="btn btn-outline-secondary">Volver a ausencias</a>
+{% endblock %}

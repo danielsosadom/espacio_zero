@@ -1,0 +1,45 @@
+{% extends "gestion/base.html" %}
+{% load zero %}
+{% block title %}Edición en bloque{% endblock %}
+{% block migas %}{% url 'sesiones_gestion' as u1 %}{% include "gestion/_migas.html" with url1=u1 txt1="Sesiones" actual="Edición en bloque" %}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Editar {{ sesiones|length }} sesiones en bloque</h1>
+<ol class="list-group list-group-horizontal-md mb-3 small" aria-label="Pasos">
+  <li class="list-group-item{% if not propuestas %} active{% endif %}"{% if not propuestas %} aria-current="step"{% endif %}>1. Indica el cambio</li>
+  <li class="list-group-item{% if propuestas %} active{% endif %}"{% if propuestas %} aria-current="step"{% endif %}>2. Revisa la previsualización</li>
+  <li class="list-group-item">3. Aplica todo el lote</li>
+</ol>
+<div class="alert alert-info small" role="note"><span aria-hidden="true">i</span> El lote se aplica <strong>entero o no se aplica</strong>: si una sola sesión tiene conflicto no se modifica ninguna.
+Si alguien cambia alguna de estas sesiones mientras tanto, el lote se rechaza para no pisar sus cambios.</div>
+<form method="post" class="card p-3 mb-3">{% csrf_token %}
+  {% include "gestion/_errores_form.html" %}
+  <p class="small text-muted mb-2">Rellena solo lo que quieras cambiar.</p>
+  <div class="row g-2 align-items-start">
+    {% for f in form %}<div class="col-md-3">{% campo f compacto=True %}</div>{% endfor %}
+  </div>
+  <div class="d-flex flex-wrap gap-2 mt-2">
+    <button type="submit" name="accion" value="previsualizar" class="btn btn-outline-primary">Previsualizar cambios</button>
+    {% if propuestas and not hay_conflictos %}<button type="submit" name="accion" value="aplicar" class="btn btn-success"
+      data-confirm="Se aplicará el cambio a todas las sesiones del lote y se avisará a los clientes de las sesiones publicadas. ¿Aplicar?">Aplicar lote</button>{% endif %}
+    <a href="{% url 'sesiones_gestion' %}" class="btn btn-outline-secondary">Cancelar y volver a la selección</a>
+  </div>
+  {% for s in sesiones %}<input type="hidden" name="v_{{ s.pk }}" value="{{ s.version }}">{% endfor %}
+</form>
+{% if propuestas %}
+<h2 class="h6">Previsualización</h2>
+<div class="card table-responsive"><table class="table table-sm mb-0">
+  <caption class="visually-hidden">Resultado previsto del cambio</caption>
+  <thead><tr><th scope="col">Sesión</th><th scope="col">Ahora</th><th scope="col">Después</th><th scope="col">Resultado</th></tr></thead>
+  {% for p in propuestas %}
+  <tr class="{% if p.conflictos %}table-danger{% elif not p.cambia %}text-muted{% endif %}">
+    <td>{{ p.sesion }}</td>
+    <td>{{ p.sesion.inicio|date:"D d/m H:i" }}–{{ p.sesion.fin|date:"H:i" }} · {{ p.sesion.docente }}</td>
+    <td>{{ p.nuevo_inicio|date:"D d/m H:i" }}–{{ p.nuevo_fin|date:"H:i" }} · {{ p.nuevo_docente }}</td>
+    <td>{% for c in p.conflictos %}<div class="small"><span aria-hidden="true">✕</span> <span class="visually-hidden">Conflicto: </span>{{ c }}</div>{% empty %}{% if p.cambia %}<span class="text-success small"><span aria-hidden="true">✓</span> Se puede aplicar</span>{% else %}<span class="small">Sin cambios</span>{% endif %}{% endfor %}</td>
+  </tr>{% endfor %}
+</table></div>
+{% if hay_conflictos %}<div class="alert alert-danger mt-3" role="alert"><span aria-hidden="true">✕</span> Hay conflictos y <strong>no se ha aplicado nada</strong>. Cambia los datos de arriba o <a class="alert-link" href="{% url 'sesiones_gestion' %}">vuelve a la lista</a> y quita las sesiones marcadas en rojo.</div>{% endif %}
+{% else %}
+<section class="card p-3" aria-labelledby="t-sel"><h2 class="h6" id="t-sel">Sesiones seleccionadas</h2><ul class="small mb-0">{% for s in sesiones %}<li>{{ s }} · {{ s.docente }} · {{ s.get_estado_display }}</li>{% endfor %}</ul></section>
+{% endif %}
+{% endblock %}

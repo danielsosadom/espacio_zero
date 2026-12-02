@@ -1,0 +1,44 @@
+{% extends "gestion/base.html" %}
+{% load zero %}
+{% block title %}{{ c }}{% endblock %}
+{% block migas %}{% url 'clientes' as u1 %}{% if es_staff %}{% include "gestion/_migas.html" with url1=u1 txt1="Clientes" actual=c %}{% else %}{% include "gestion/_migas.html" with url1=u1 txt1="Mis alumnos" actual=c %}{% endif %}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
+  <div><h1 class="h4 mb-1">{{ c }}</h1>
+    <span class="text-muted">{{ c.modalidad|default:"Sin modalidad" }}{% if c.modalidad %} ({{ c.modalidad.clases_semanales }} clase/s semana){% endif %} ·
+    {% if c.valorado %}Nivel <strong>{{ c.nivel }}</strong> (valorado el {{ c.fecha_valoracion|date:"d/m/Y" }}{% if c.valorado_por %} por {{ c.valorado_por }}{% endif %}){% else %}<span class="badge text-bg-warning">Pendiente de valoración</span>{% endif %}</span>
+    {% if es_staff %}<div class="small text-muted">{{ c.email }} · {{ c.telefono }}</div>{% endif %}
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'cliente_valorar' c.pk %}" class="btn btn-sm btn-outline-secondary">Valorar nivel</a>
+    {% if es_staff %}<a href="{% url 'cliente_editar' c.pk %}" class="btn btn-sm btn-outline-primary">Editar</a>{% endif %}
+  </div>
+</div>
+<div class="row g-3">
+<div class="col-lg-7">
+  <div class="card p-3 mb-3"><h2 class="h6">Próximas reservas</h2>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th scope="col">Fecha</th><th scope="col">Clase</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col"><span class="visually-hidden">Acciones</span></th></tr></thead>
+  {% for r in proximas %}<tr><td>{{ r.sesion.inicio|date:"D d/m H:i" }}</td><td>{{ r.sesion.grupo.nombre|default:"Sesión" }} · {{ r.sesion.docente }}</td><td>{{ r.get_origen_display }}</td>
+    <td><span class="badge text-bg-{{ r.estado|color }}">{{ r.get_estado_display }}</span></td>
+    <td class="text-end">{% if es_staff and r.estado == "confirmada" %}
+      <a class="btn btn-sm btn-outline-primary" href="{% url 'reserva_trasladar' r.pk %}?next={{ request.path }}">Cambiar de clase<span class="visually-hidden"> del {{ r.sesion.inicio|date:"d/m H:i" }}</span></a>
+      <a class="btn btn-sm btn-outline-danger" href="{% url 'reserva_cancelar' r.pk %}?next={{ request.path }}">Cancelar<span class="visually-hidden"> la clase del {{ r.sesion.inicio|date:"d/m H:i" }}</span></a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">Sin reservas próximas.</td></tr>{% endfor %}
+  </table></div></div>
+  <div class="card p-3"><h2 class="h6">Historial reciente</h2>
+  <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th scope="col">Fecha</th><th scope="col">Clase</th><th scope="col">Estado</th></tr></thead>{% for r in historial %}<tr><td>{{ r.sesion.inicio|date:"d/m/Y H:i" }}</td><td>{{ r.sesion.grupo.nombre|default:"Sesión" }}</td><td><span class="badge text-bg-{{ r.estado|color }}">{{ r.get_estado_display }}</span></td></tr>
+  {% empty %}<tr><td colspan="3" class="text-muted">Sin historial.</td></tr>{% endfor %}</table></div></div>
+</div>
+<div class="col-lg-5">
+  <div class="card p-3 mb-3"><h2 class="h6">Grupos</h2><ul class="mb-0">{% for g in grupos %}<li>{% if es_staff %}<a href="{% url 'grupo_detalle' g.pk %}">{{ g }}</a>{% else %}{{ g }}{% endif %} · {{ g.docente }}</li>{% empty %}<li class="text-muted">Sin grupo asignado.</li>{% endfor %}</ul></div>
+  {% if recuperaciones is not None %}<div class="card p-3 mb-3"><h2 class="h6">Recuperaciones</h2>
+  <table class="table table-sm mb-0">{% for r in recuperaciones %}<tr><td class="small">{{ r.sesion_origen }}<br><span class="text-muted">{{ r.get_motivo_display }}</span>{% if r.reserva_destino %}<br>→ {{ r.reserva_destino.sesion }}{% endif %}</td>
+    <td><span class="badge text-bg-{{ r.estado|color }}">{{ r.get_estado_display }}</span></td>
+    <td>{% if r.vigente %}<a class="btn btn-sm btn-outline-success" href="{% url 'recuperacion_usar' r.pk %}?next={{ request.path }}">Usar<span class="visually-hidden"> recuperación de {{ r.sesion_origen }}</span></a>{% endif %}</td></tr>
+  {% empty %}<tr><td class="text-muted">Ninguna.</td></tr>{% endfor %}</table></div>{% endif %}
+  {% if cuotas is not None %}<div class="card p-3"><h2 class="h6">Cuotas</h2>
+  <table class="table table-sm mb-0">{% for q in cuotas %}<tr><td>{{ q.periodo|date:"m/Y" }}</td><td>{{ q.importe }} €</td><td><span class="badge text-bg-{{ q.estado|color }}">{{ q.get_estado_display }}</span></td></tr>
+  {% empty %}<tr><td class="text-muted">Sin cuotas.</td></tr>{% endfor %}</table></div>{% endif %}
+</div></div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "gestion/base.html" %}
+{% block title %}Página no encontrada{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-6"><div class="card p-4">
+  <h1 class="h4">No encontramos esta página</h1>
+  <p>Puede que el enlace sea antiguo o que el elemento (una clase, una reserva…) ya no exista.</p>
+  <div class="d-flex gap-2"><a href="{% url 'inicio' %}" class="btn btn-primary">Ir al inicio</a>
+  <a href="{% url 'ayuda' %}" class="btn btn-outline-secondary">Ver la ayuda</a></div>
+</div></div></div>
+{% endblock %}

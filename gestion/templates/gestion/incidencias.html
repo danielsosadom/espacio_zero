@@ -1,0 +1,16 @@
+{% extends "gestion/base.html" %}
+{% load zero %}
+{% block title %}Ausencias docentes{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">{% if es_staff %}Ausencias docentes{% else %}Mis ausencias{% endif %}</h1>
+  <a href="{% url 'incidencia_nueva' %}" class="btn btn-danger">{% if es_staff %}Registrar ausencia{% else %}Avisar de una ausencia{% endif %}</a>
+</div>
+<div class="card table-responsive"><table class="table table-sm table-hover mb-0">
+<thead><tr><th scope="col">Registrada</th><th scope="col">Docente</th><th scope="col">Periodo</th><th scope="col">Motivo operativo</th><th scope="col">Sesiones</th><th scope="col">Pendientes</th><th scope="col">Estado</th></tr></thead>
+{% for i in incidencias %}<tr><td>{{ i.registrada_en|date:"d/m H:i" }}</td><td>{{ i.docente }}</td><td>{{ i.inicio|date:"d/m H:i" }} → {{ i.fin|date:"d/m H:i" }}</td><td>{{ i.motivo_operativo }}</td>
+<td>{{ i.n }}</td><td>{% if i.pendientes %}<span class="texto-peligro fw-semibold">{{ i.pendientes }} <span class="small">por resolver</span></span>{% else %}0{% endif %}</td>
+<td><span class="badge text-bg-{{ i.estado|color }}">{{ i.get_estado_display }}</span> {% if es_staff %}<a class="btn btn-sm btn-outline-primary ms-1" href="{% url 'incidencia_detalle' i.pk %}">Gestionar<span class="visually-hidden"> ausencia de {{ i.docente }}</span></a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="text-muted p-3">No hay ausencias registradas.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

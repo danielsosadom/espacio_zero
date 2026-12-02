@@ -1,0 +1,83 @@
+{% extends "gestion/base.html" %}
+{% block title %}Ayuda{% endblock %}
+{% block migas %}{% include "gestion/_migas.html" with actual="Ayuda" %}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Ayuda</h1>
+<div class="row g-3">
+<div class="col-lg-8">
+
+{% if not user.is_authenticated or rol == Rol.CLIENTE %}
+<section class="card p-4 mb-3" aria-labelledby="ay-cliente">
+  <h2 class="h5" id="ay-cliente">Si eres cliente</h2>
+  <ol>
+    <li>Entra en <strong>Mis reservas</strong> para ver tus próximas clases.</li>
+    <li><strong>Cambiar de clase</strong>: elige otra sesión de tu nivel con plaza libre. Puedes hacerlo cualquier día; tu plaza anterior queda libre.</li>
+    <li><strong>Cancelar</strong>: antes de confirmar verás cuánto tiempo falta y si tendrás recuperación.
+      <ul><li>Con <strong>{{ horas }} horas o más</strong> de antelación: tendrás una recuperación.</li>
+          <li>Con menos de {{ horas }} horas: la clase se pierde.</li></ul></li>
+    <li><strong>Recuperaciones disponibles</strong>: pulsa «Reservar» y elige la sesión. Cada recuperación se usa una vez.</li>
+    <li>En <strong>Avisos</strong> verás los cambios que te afecten (por ejemplo, un cambio de docente o un festivo).</li>
+  </ol>
+  <p class="mb-0 small text-muted">Para entrar en un grupo primero necesitas una <strong>valoración de nivel</strong>. Pídela en recepción.</p>
+</section>
+{% endif %}
+
+{% if rol == Rol.DOCENTE %}
+<section class="card p-4 mb-3" aria-labelledby="ay-docente">
+  <h2 class="h5" id="ay-docente">Si eres docente</h2>
+  <ol>
+    <li>En <strong>Inicio</strong> y <strong>Agenda</strong> ves tus clases publicadas.</li>
+    <li>Abre una clase para ver los inscritos y <strong>marcar la asistencia</strong>. Pulsa «Guardar asistencia» al terminar.</li>
+    <li>Si no puedes dar clase, pulsa <strong>Avisar de una ausencia</strong> lo antes posible. Administración se encarga de buscar sustituto o avisar a los alumnos. Indica solo un motivo breve, sin datos de salud.</li>
+    <li>En <strong>Mis alumnos</strong> puedes registrar la <strong>valoración de nivel</strong>.</li>
+  </ol>
+</section>
+{% endif %}
+
+{% if es_staff %}
+<section class="card p-4 mb-3" aria-labelledby="ay-staff">
+  <h2 class="h5" id="ay-staff">Tareas habituales de administración</h2>
+  <dl class="mb-0">
+    <dt>Preparar la agenda</dt>
+    <dd><em>Planificación → Generar borradores</em>. Revisa las sesiones y, cuando estén bien, <em>Planificación → Sesiones</em>: selecciónalas y pulsa «Publicar». Hasta entonces nadie más las ve.</dd>
+    <dt>Cambiar muchas clases a la vez</dt>
+    <dd>En <em>Sesiones</em> filtra (por ejemplo, «Viernes» y un docente), selecciona y pulsa «Edición masiva». Primero verás una <strong>previsualización</strong>. Si alguna sesión tiene conflicto no se cambia ninguna.</dd>
+    <dt>Un docente avisa de una ausencia</dt>
+    <dd><em>Incidencias → Ausencias docentes</em>. Las clases que empiezan en menos de 12 h aparecen como <strong>URGENTE</strong>. Para cada una elige sustitución, reprogramación o cancelación por el centro.</dd>
+    <dt>Festivos</dt>
+    <dd><em>Planificación → Festivos</em>: añade el día y pulsa «Aplicar». Se cancelan las clases y se generan las recuperaciones que correspondan.</dd>
+    <dt>Cuotas</dt>
+    <dd><em>Administración → Cuotas</em>: «Generar cuotas del mes», marca las pagadas y genera los borradores por lote. Son borradores sin validez fiscal.</dd>
+  </dl>
+</section>
+{% endif %}
+
+<section class="card p-4 mb-3" aria-labelledby="ay-uso">
+  <h2 class="h5" id="ay-uso">Cómo funciona la aplicación</h2>
+  <ul class="mb-0">
+    <li>El menú superior marca la sección en la que estás. En el móvil se abre con el botón ☰.</li>
+    <li>Antes de una acción que no se puede deshacer (cancelar, publicar, aplicar un festivo…) se pide confirmación.</li>
+    <li>Tras cada acción aparece un mensaje arriba: verde si ha ido bien, amarillo si debes tenerlo en cuenta y rojo si no se ha podido hacer, con el motivo.</li>
+    <li>En los formularios, los campos con <span class="text-danger">*</span> son obligatorios. Si falta algo, verás arriba la lista de datos a revisar.</li>
+    <li>Se puede usar todo con el teclado: <kbd>Tab</kbd> avanza, <kbd>Mayús</kbd>+<kbd>Tab</kbd> retrocede y <kbd>Intro</kbd> activa. Al pulsar <kbd>Tab</kbd> la primera vez aparece «Saltar al contenido principal».</li>
+  </ul>
+</section>
+</div>
+
+<div class="col-lg-4">
+<section class="card p-4" aria-labelledby="ay-glosario">
+  <h2 class="h5" id="ay-glosario">Glosario</h2>
+  <dl class="small mb-0">
+    <dt>Recuperación</dt><dd>Derecho a asistir a otra clase en lugar de una que no pudiste hacer.</dd>
+    <dt>Cambio de clase (traslado)</dt><dd>Mover tu reserva a otra sesión de tu nivel con plaza.</dd>
+    <dt>Valoración de nivel</dt><dd>Evaluación inicial que fija tu nivel; es necesaria para entrar en un grupo.</dd>
+    <dt>Borrador</dt><dd>Sesión preparada pero todavía no publicada: solo la ve el centro.</dd>
+    <dt>Cancelada por el centro</dt><dd>Clase anulada por una causa del centro (ausencia docente, baja ocupación…). Nunca penaliza al cliente.</dd>
+    <dt>Ocupación mínima</dt><dd>Número de reservas por debajo del cual se avisa a administración. No se cancela automáticamente.</dd>
+    <dt>Borrador de factura</dt><dd>Documento preliminar sin validez fiscal, pendiente de revisar por la gestoría.</dd>
+  </dl>
+</section>
+{% if not user.is_authenticated %}<p class="mt-3"><a class="btn btn-success" href="{% url 'login' %}">Ir al acceso</a></p>{% endif %}
+</div>
+</div>
+{% endblock %}

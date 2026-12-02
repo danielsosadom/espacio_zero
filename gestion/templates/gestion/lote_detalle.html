@@ -1,0 +1,16 @@
+{% extends "gestion/base.html" %}
+{% block title %}Lote {{ lote.pk }}{% endblock %}
+{% block migas %}{% url 'cuotas' as u1 %}{% include "gestion/_migas.html" with url1=u1 txt1="Cuotas" actual="Lote de borradores" %}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Lote {{ lote.pk }} · {{ lote.periodo|date:"F Y" }}</h1>
+  <a href="{% url 'lote_csv' lote.pk %}" class="btn btn-outline-primary">Descargar CSV (hoja de cálculo)</a>
+</div>
+<p class="text-muted">Creado el {{ lote.creado_en|date:"d/m/Y H:i" }} por {{ lote.creado_por|default:"—" }} · {{ lote.num_borradores }} borradores · total {{ lote.total }} €</p>
+<div class="card table-responsive"><table class="table table-sm mb-0">
+<thead><tr><th scope="col">Referencia</th><th scope="col">Cliente</th><th scope="col">Concepto</th><th scope="col" class="text-end">Importe</th></tr></thead>
+{% for b in borradores %}<tr><td><a href="{% url 'borrador_ver' b.pk %}">{{ b.referencia }}</a></td><td>{{ b.cuota.cliente }}</td><td>{{ b.concepto }}</td><td class="text-end">{{ b.importe }} €</td></tr>{% endfor %}
+<tfoot><tr class="fw-semibold"><th scope="row" colspan="3">Total</th><td class="text-end">{{ lote.total }} €</td></tr></tfoot>
+</table></div>
+<a href="{% url 'cuotas' %}?periodo={{ lote.periodo|date:'Y-m' }}" class="btn btn-outline-secondary mt-3">Volver a cuotas</a>
+{% endblock %}

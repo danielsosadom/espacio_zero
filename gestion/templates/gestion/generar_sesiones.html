@@ -1,0 +1,83 @@
+{% extends "gestion/base.html" %}
+{% load static zero %}
+{% block title %}Generar borradores{% endblock %}
+{% block migas %}{% url 'sesiones_gestion' as u1 %}{% include "gestion/_migas.html" with url1=u1 txt1="Sesiones" actual="Generar borradores" %}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1">Preparar la agenda</h1>
+<p class="text-muted mb-3">Crea en <strong>borrador</strong> las clases semanales de los grupos elegidos e inscribe a sus miembros.
+Nadie más las verá hasta que las publiques. Si una clase ya existe, no se duplica.</p>
+
+<form method="post" novalidate id="form-generar">{% csrf_token %}
+{% include "gestion/_errores_form.html" %}
+<div class="row g-3">
+  <div class="col-lg-8">
+
+    <fieldset class="card p-3 p-md-4 mb-3">
+      <legend class="h6 eyebrow mb-3 w-100">1 · Periodo</legend>
+      <div class="d-flex flex-wrap gap-4 mb-3" role="radiogroup">
+        {% for r in form.periodo %}
+        <div class="form-check">{{ r.tag }}<label class="form-check-label" for="{{ r.id_for_label }}">{{ r.choice_label }}</label></div>
+        {% endfor %}
+      </div>
+      <div data-modo="mes">
+        <div class="row g-2 align-items-end">
+          <div class="col-sm-6 col-md-5">{% campo form.mes %}</div>
+          <div class="col-auto mb-3 d-flex flex-wrap gap-2" aria-label="Atajos de mes">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-mes-rel="0">Este mes</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-mes-rel="1">Mes siguiente</button>
+          </div>
+        </div>
+      </div>
+      <div data-modo="fechas" class="row g-2">
+        <div class="col-sm-6">{% campo form.desde %}</div>
+        <div class="col-sm-6">{% campo form.hasta %}</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="card p-3 p-md-4 mb-3" aria-describedby="ayuda-grupos">
+      <legend class="h6 eyebrow mb-2 w-100">2 · Grupos</legend>
+      <p class="small text-muted mb-2" id="ayuda-grupos">Por defecto están marcados todos los grupos activos. Desmarca los que no quieras generar.</p>
+      <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+        <div class="form-check me-2">
+          <input type="checkbox" class="form-check-input" id="todos-grupos" data-check-all="grupos">
+          <label class="form-check-label fw-semibold" for="todos-grupos">Seleccionar todos</label>
+        </div>
+        <span class="small text-muted me-1">Solo nivel:</span>
+        {% for n in niveles %}<button type="button" class="btn btn-sm btn-outline-secondary" data-solo-nivel="{{ n }}">{{ n }}</button>{% endfor %}
+        <button type="button" class="btn btn-sm btn-link" data-ninguno>Desmarcar todos</button>
+      </div>
+      {% if form.grupos.errors %}<div class="invalid-feedback d-block mb-2" id="id_grupos_error">{{ form.grupos.errors|join:" " }}</div>{% endif %}
+      {% regroup grupos by nivel.nombre as por_nivel %}
+      {% for bloque in por_nivel %}
+      <h2 class="h6 mt-2">{{ bloque.grouper }}</h2>
+      <div class="row g-2 mb-2">
+        {% for g in bloque.list %}
+        <div class="col-md-6">
+          <label class="grupo-opcion d-flex gap-2 align-items-start" for="grupo-{{ g.pk }}">
+            <input type="checkbox" class="form-check-input mt-1" name="grupos" value="{{ g.pk }}" id="grupo-{{ g.pk }}"
+                   data-dia="{{ g.dia_semana }}" data-nivel="{{ g.nivel.nombre }}" {% if g.pk|stringformat:"s" in seleccion %}checked{% endif %}>
+            <span><strong>{{ g.nombre }}</strong><br>
+              <span class="small text-muted">{{ g.get_dia_semana_display }} {{ g.hora_inicio|time:"H:i" }} · {{ g.docente }} · {{ g.n_miembros }}/{{ g.capacidad }} alumnos</span></span>
+          </label>
+        </div>
+        {% endfor %}
+      </div>
+      {% empty %}<p class="text-muted mb-0">No hay grupos activos. <a href="{% url 'grupo_nuevo' %}">Crea el primero</a>.</p>
+      {% endfor %}
+    </fieldset>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card p-3 p-md-4 resumen-generar">
+      <h2 class="h6">3 · Resumen</h2>
+      <p class="mb-1" aria-live="polite" id="resumen-texto">Se crearán las clases de los grupos marcados.</p>
+      <p class="small text-muted" id="resumen-detalle"></p>
+      <button type="submit" class="btn btn-success w-100 mb-2" data-requiere-seleccion="grupos">Generar borradores</button>
+      <a href="{% url 'sesiones_gestion' %}" class="btn btn-outline-secondary w-100">Cancelar</a>
+      <p class="small text-muted mt-3 mb-0">Después irás a la lista de borradores del periodo, donde puedes marcarlos todos y publicarlos.</p>
+    </div>
+  </div>
+</div>
+</form>
+<script src="{% static 'gestion/generar.js' %}" defer></script>
+{% endblock %}

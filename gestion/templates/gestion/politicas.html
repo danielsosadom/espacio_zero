@@ -1,0 +1,26 @@
+{% extends "gestion/base.html" %}
+{% load zero %}
+{% block title %}Políticas{% endblock %}
+{% block content %}
+<h1 class="h4">Políticas del centro</h1>
+<div class="row g-3">
+<div class="col-lg-6"><div class="card p-4">
+<form method="post" novalidate>{% csrf_token %}{% include "gestion/_errores_form.html" %}
+<fieldset{% if not editable %} disabled{% endif %}><legend class="visually-hidden">Políticas</legend>{% for f in form %}{% campo f %}{% endfor %}</fieldset>
+{% if editable %}<button type="submit" class="btn btn-success" data-confirm="Los cambios de política afectan a las cancelaciones y recuperaciones nuevas. ¿Guardar?">Guardar cambios</button>{% else %}<p class="small text-muted mb-0">Solo dirección puede modificar las políticas.</p>{% endif %}
+</form>
+{% if pol.validada_en %}<p class="small text-muted mt-3 mb-0">Última modificación: {{ pol.validada_en|date:"d/m/Y H:i" }}{% if pol.validada_por %} · validada por {{ pol.validada_por }}{% endif %}</p>{% endif %}
+</div></div>
+<div class="col-lg-6"><div class="card p-4 small">
+<h2 class="h6">Reglas confirmadas (P1)</h2>
+<ul><li>Para entrar en grupo se requiere valoración de nivel.</li>
+<li>El cambio entre clases puede hacerse cualquier día si el nivel es compatible.</li>
+<li>Cancelación del cliente con ≥ 12 h: genera recuperación. Con &lt; 12 h: no.</li>
+<li>Festivo: recupera solo quien contrata una clase semanal y coincide con su día habitual.</li></ul>
+<h2 class="h6">Pendientes de validación con Zero (P2 §6)</h2>
+<ul><li>Compensación por ausencia docente (sustitución, traslado, recuperación o devolución).</li>
+<li>Mínimo de asistentes y momento de corte para cancelar por baja ocupación (hoy solo se alerta).</li>
+<li>Caducidad y límites de las recuperaciones.</li>
+<li>Integración con TIMP y facturación real.</li></ul>
+</div></div></div>
+{% endblock %}

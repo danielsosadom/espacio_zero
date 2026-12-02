@@ -1,0 +1,19 @@
+{% extends "gestion/base.html" %}
+{% block title %}Borrador {{ b.referencia }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-end gap-2 mb-2 no-print"><button type="button" data-imprimir class="btn btn-sm btn-outline-secondary">Imprimir o guardar como PDF</button>
+<a href="{% url 'lote_detalle' b.lote.pk %}" class="btn btn-sm btn-outline-secondary">Volver al lote</a></div>
+<div class="card p-5 position-relative mx-auto" style="max-width: 800px">
+  <div class="marca-borrador" aria-hidden="true">BORRADOR</div><p class="visually-hidden">Documento en borrador, sin validez fiscal.</p>
+  <div class="d-flex justify-content-between">
+    <div><h1 class="h4">Zero Espacio Pilates</h1><div class="small text-muted">Datos fiscales del emisor pendientes de validar con la gestoría</div></div>
+    <div class="text-end"><div class="fw-semibold">{{ b.referencia }}</div><div class="small">{{ b.generada_en|date:"d/m/Y" }}</div></div>
+  </div>
+  <hr>
+  <p><strong>Cliente:</strong> {{ b.cuota.cliente }}<br><span class="small">{{ b.cuota.cliente.email }}</span></p>
+  <table class="table"><caption class="visually-hidden">Detalle del borrador</caption><thead><tr><th scope="col">Concepto</th><th scope="col" class="text-end">Importe</th></tr></thead>
+  <tr><td>{{ b.concepto }}</td><td class="text-end">{{ b.importe }} €</td></tr>
+  <tr class="fw-semibold"><td>Total</td><td class="text-end">{{ b.importe }} €</td></tr></table>
+  <p class="small text-danger mb-0">Documento preliminar sin validez fiscal. No es una factura (RD 1619/2012): numeración, datos del emisor e impuestos aplicables deben ser validados por la gestoría antes de cualquier emisión real.</p>
+</div>
+{% endblock %}

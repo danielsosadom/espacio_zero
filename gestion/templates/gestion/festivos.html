@@ -1,0 +1,18 @@
+{% extends "gestion/base.html" %}
+{% load zero %}
+{% block title %}Festivos{% endblock %}
+{% block content %}
+<h1 class="h4">Calendario de festivos</h1>
+<div class="alert alert-light border small">Regla confirmada: por festivo recupera <strong>solo</strong> quien contrata una clase semanal y el festivo coincide con su día habitual. Al aplicar un festivo se cancelan las clases de ese día, se avisa a los inscritos y se generan las recuperaciones que correspondan (sin duplicados).</div>
+<div class="row g-3">
+<div class="col-lg-4"><div class="card p-3"><h2 class="h6">Añadir festivo</h2>
+<form method="post" novalidate>{% csrf_token %}{% include "gestion/_errores_form.html" %}{% for f in form %}{% campo f %}{% endfor %}
+<button type="submit" class="btn btn-success">Añadir festivo</button></form></div></div>
+<div class="col-lg-8"><div class="card table-responsive"><table class="table table-sm mb-0">
+<thead><tr><th scope="col">Fecha</th><th scope="col">Día</th><th scope="col">Descripción</th><th scope="col">Estado</th><th scope="col"><span class="visually-hidden">Acción</span></th></tr></thead>
+{% for f in festivos %}<tr><td>{{ f.fecha|date:"d/m/Y" }}</td><td>{{ f.fecha|date:"l" }}</td><td>{{ f.descripcion }}</td>
+<td>{% if f.aplicado %}<span class="badge text-bg-success">✓ Aplicado</span>{% else %}<span class="badge text-bg-secondary">Sin aplicar</span>{% endif %}</td>
+<td><form method="post" data-confirm="Se cancelarán las clases del {{ f.fecha|date:'d/m/Y' }} ({{ f.descripcion }}) y se avisará a los clientes. ¿Continuar?">{% csrf_token %}<button type="submit" name="aplicar" value="{{ f.pk }}" class="btn btn-sm btn-outline-danger">{% if f.aplicado %}Volver a aplicar{% else %}Aplicar{% endif %}<span class="visually-hidden"> festivo del {{ f.fecha|date:"d/m/Y" }}</span></button></form></td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted p-3">No hay festivos. Añade el primero con el formulario.</td></tr>{% endfor %}
+</table></div></div></div>
+{% endblock %}

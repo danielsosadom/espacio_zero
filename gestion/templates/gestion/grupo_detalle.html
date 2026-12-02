@@ -1,0 +1,26 @@
+{% extends "gestion/base.html" %}
+{% load zero %}
+{% block title %}{{ g.nombre }}{% endblock %}
+{% block migas %}{% url 'grupos' as u1 %}{% include "gestion/_migas.html" with url1=u1 txt1="Grupos" actual=g.nombre %}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div><h1 class="h4 mb-1">{{ g.nombre }}</h1>
+  <span class="text-muted">{{ g.get_dia_semana_display }} {{ g.hora_inicio|time:"H:i" }} · {{ g.duracion_min }} min · Nivel {{ g.nivel }} · {{ g.docente }} · {{ miembros|length }}/{{ g.capacidad }} plazas</span></div>
+  <a href="{% url 'grupo_editar' g.pk %}" class="btn btn-sm btn-outline-primary">Editar grupo</a>
+</div>
+<div class="row g-3">
+<div class="col-lg-7"><div class="card p-3">
+  <h2 class="h6">Miembros</h2>
+  <div class="table-responsive"><table class="table table-sm"><thead><tr><th scope="col">Cliente</th><th scope="col">Modalidad</th><th scope="col"><span class="visually-hidden">Acción</span></th></tr></thead>{% for c in miembros %}<tr><td><a href="{% url 'cliente_detalle' c.pk %}">{{ c }}</a></td><td>{{ c.modalidad }}</td>
+    <td><form method="post" data-confirm="¿Quitar a {{ c }} del grupo?">{% csrf_token %}<button type="submit" name="quitar" value="{{ c.pk }}" class="btn btn-sm btn-outline-danger">Quitar<span class="visually-hidden"> a {{ c }}</span></button></form></td></tr>
+  {% empty %}<tr><td colspan="3" class="text-muted">El grupo aún no tiene miembros.</td></tr>{% endfor %}</table></div>
+  <form method="post" class="d-flex flex-wrap gap-2 align-items-start" novalidate>{% csrf_token %}
+    <div class="flex-grow-1">{% campo form.cliente %}</div>
+    <button type="submit" class="btn btn-success mt-4">Añadir al grupo</button>
+  </form>
+</div></div>
+<div class="col-lg-5"><div class="card p-3"><h2 class="h6">Próximas sesiones</h2>
+  <ul class="list-unstyled mb-0">{% for s in proximas %}<li><a href="{% url 'sesion_detalle' s.pk %}">{{ s.inicio|date:"D d/m H:i" }}</a> <span class="badge text-bg-{{ s.estado|color }}">{{ s.get_estado_display }}</span> {{ s.docente }}</li>
+  {% empty %}<li class="text-muted">Sin sesiones generadas. <a href="{% url 'generar_sesiones' %}">Generar</a></li>{% endfor %}</ul>
+</div></div></div>
+{% endblock %}

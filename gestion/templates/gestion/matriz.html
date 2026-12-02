@@ -1,0 +1,10 @@
+{% extends "gestion/base.html" %}
+{% block title %}Matriz de permisos{% endblock %}
+{% block content %}
+<h1 class="h4">Matriz de permisos: qué puede hacer cada perfil</h1>
+<p class="small text-muted">Además de esta matriz, cada vista aplica permisos por objeto: un cliente solo accede a sus reservas y recuperaciones; un docente solo a sus sesiones publicadas y a sus alumnos.</p>
+<div class="card table-responsive"><table class="table table-sm mb-0">
+<thead><tr><th scope="col">Recurso</th><th scope="col">Acción</th>{% for r in roles %}<th scope="col" class="text-center">{{ r.label }}</th>{% endfor %}</tr></thead>
+{% for rec, acc, celdas in filas %}<tr><td>{{ rec }}</td><td>{{ acc }}</td>{% for ok in celdas %}<td class="text-center">{% if ok %}<span class="text-success" aria-hidden="true">✓</span><span class="visually-hidden">Sí</span>{% else %}<span class="text-muted" aria-hidden="true">—</span><span class="visually-hidden">No</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+</table></div>
+{% endblock %}

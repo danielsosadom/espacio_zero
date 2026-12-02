@@ -1,0 +1,40 @@
+{% extends "gestion/base.html" %}
+{% load zero %}
+{% block title %}Sesiones{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h4 mb-0">Sesiones: publicar y editar en bloque</h1>
+  <a href="{% url 'generar_sesiones' %}" class="btn btn-success"><span aria-hidden="true">+</span> Generar borradores</a>
+</div>
+<ol class="small text-muted mb-3">
+  <li>Filtra las sesiones (por ejemplo «Viernes» y un docente).</li>
+  <li>Marca las que quieras. La casilla de la cabecera las marca todas.</li>
+  <li>Pulsa «Publicar» para que las vean clientes y docentes, o «Editar en bloque» para cambiar docente, hora o duración.</li>
+</ol>
+<form method="get" class="card p-3 mb-3" aria-label="Filtros de sesiones">
+  <div class="row g-2 align-items-end">
+    {% for f in form %}<div class="col-6 col-md-4 col-lg-3">{% campo f compacto=True %}</div>{% endfor %}
+    <div class="col-12 d-flex gap-2"><button type="submit" class="btn btn-outline-primary">Filtrar</button>
+      <a href="{% url 'sesiones_gestion' %}" class="btn btn-link">Quitar filtros</a></div>
+  </div>
+</form>
+<form method="post">{% csrf_token %}
+<div class="d-flex flex-wrap gap-2 mb-2 align-items-center">
+  <button type="submit" name="accion" value="publicar" class="btn btn-sm btn-success" data-requiere-seleccion="sesion"
+          data-confirm="Las sesiones seleccionadas serán visibles para clientes y docentes. ¿Publicarlas?">Publicar seleccionadas</button>
+  <button type="submit" name="accion" value="editar" class="btn btn-sm btn-primary" data-requiere-seleccion="sesion">Editar en bloque…</button>
+  <span class="small" aria-live="polite"><strong data-contador="sesion">0 seleccionadas</strong> de {{ sesiones|length }} sesiones</span>
+</div>
+<div class="card table-responsive"><table class="table table-sm table-hover mb-0">
+  <caption class="visually-hidden">Sesiones filtradas</caption>
+  <thead><tr><th scope="col"><input type="checkbox" class="form-check-input" data-check-all="sesion" aria-label="Seleccionar todas las sesiones"></th><th scope="col">Fecha</th><th scope="col">Día</th><th scope="col">Hora</th><th scope="col">Grupo</th><th scope="col">Nivel</th><th scope="col">Docente</th><th scope="col">Ocupación</th><th scope="col">Estado</th></tr></thead>
+  {% for s in sesiones %}
+  <tr><td><input type="checkbox" class="form-check-input" name="sesion" value="{{ s.pk }}" id="ses-{{ s.pk }}" aria-label="Seleccionar {{ s.grupo.nombre|default:'sesión' }} del {{ s.inicio|date:'d/m H:i' }}" {% if s.estado == "cancelada" %}disabled{% endif %}></td>
+    <td>{{ s.inicio|date:"d/m/Y" }}</td><td>{{ s.inicio|date:"l" }}</td><td>{{ s.inicio|date:"H:i" }}–{{ s.fin|date:"H:i" }}</td>
+    <td><a href="{% url 'sesion_detalle' s.pk %}">{{ s.grupo.nombre|default:"—" }}</a></td><td>{{ s.nivel }}</td><td>{{ s.docente }}</td>
+    <td>{% if s.ocupadas < s.ocupacion_minima and s.estado != 'cancelada' %}<span class="texto-alerta">{{ s.ocupadas }}/{{ s.capacidad }} <span class="small">⚠ bajo mínimo</span></span>{% else %}{{ s.ocupadas }}/{{ s.capacidad }}{% endif %}</td>
+    <td><span class="badge text-bg-{{ s.estado|color }}">{{ s.get_estado_display }}</span></td></tr>
+  {% empty %}<tr><td colspan="9" class="text-muted p-3">No hay sesiones con esos filtros. <a href="{% url 'sesiones_gestion' %}">Quitar filtros</a></td></tr>{% endfor %}
+</table></div>
+</form>
+{% endblock %}

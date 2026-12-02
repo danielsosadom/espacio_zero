@@ -1,0 +1,4 @@
+Django>=5.2
+tzdata>=2024.1
+# Opcional, solo si se usa PostgreSQL (variable POSTGRES_DB):
+# psycopg[binary]>=3.2
