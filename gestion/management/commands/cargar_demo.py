@@ -1,8 +1,9 @@
 """
 Carga un conjunto de datos FICTICIOS (T-02.3): no usa información real ni de TIMP.
 
-    python manage.py cargar_demo            # crea datos si la BD está vacía
-    python manage.py cargar_demo --reset    # borra los datos de gestión y recrea
+    python manage.py cargar_demo                       # crea datos si la BD está vacía
+    python manage.py cargar_demo --actualizar-claves     # actualiza las contraseñas de la demo
+    python manage.py cargar_demo --reset                # borra los datos de gestión y recrea
 """
 
 import random
@@ -17,7 +18,14 @@ from django.utils import timezone
 from gestion import models as m
 from gestion import services as sv
 
-CLAVE = "zero2026"
+CLAVE = "pilates"
+CLAVE_ANTERIOR = "zero2026"
+ROLES_DEMO = {
+    "direccion": m.Rol.DIRECCION,
+    "admin": m.Rol.ADMINISTRACION,
+    **{f"docente{numero}": m.Rol.DOCENTE for numero in range(1, 5)},
+    **{f"cliente{numero}": m.Rol.CLIENTE for numero in range(1, 25)},
+}
 
 NOMBRES = ["Lucía", "Carmen", "Ana", "Marta", "Elena", "Laura", "Sara", "Paula", "Nerea", "Irene", "Alba", "Noelia",
            "Javier", "Carlos", "David", "Pablo", "Sergio", "Raúl", "Iván", "Rubén", "Cristina", "Raquel", "Beatriz", "Yaiza"]
@@ -37,11 +45,17 @@ class Command(BaseCommand):
     help = "Carga datos ficticios de demostración"
 
     def add_arguments(self, parser):
-        parser.add_argument("--reset", action="store_true", help="Borra los datos de gestión existentes antes de cargar")
+        opciones = parser.add_mutually_exclusive_group()
+        opciones.add_argument("--reset", action="store_true", help="Borra los datos de gestión existentes antes de cargar")
+        opciones.add_argument("--actualizar-claves", action="store_true", help="Actualiza las contraseñas iniciales de la demo")
 
     @transaction.atomic
-    def handle(self, *args, reset=False, **kw):
+    def handle(self, *args, reset=False, actualizar_claves=False, **kw):
         from django.conf import settings
+
+        if actualizar_claves:
+            self._actualizar_claves()
+            return
 
         # Los avisos de la carga inicial se registran en BD pero no se imprimen en consola.
         settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
@@ -179,3 +193,17 @@ class Command(BaseCommand):
             f"{m.Sesion.objects.count()} sesiones, {m.Reserva.objects.count()} reservas.\n"
             f"Usuarios: direccion, admin, docente1..4, cliente1..24 · contraseña: {CLAVE}"
         ))
+
+    def _actualizar_claves(self):
+        usuarios = User.objects.filter(
+            username__in=ROLES_DEMO, is_active=True, is_staff=False, is_superuser=False,
+        ).select_related("perfil")
+        actualizadas = 0
+        for usuario in usuarios:
+            perfil = getattr(usuario, "perfil", None)
+            if perfil is None or perfil.rol != ROLES_DEMO[usuario.username] or not usuario.check_password(CLAVE_ANTERIOR):
+                continue
+            usuario.set_password(CLAVE)
+            usuario.save(update_fields=["password"])
+            actualizadas += 1
+        self.stdout.write(self.style.SUCCESS(f"Contraseñas de demostración actualizadas: {actualizadas}."))

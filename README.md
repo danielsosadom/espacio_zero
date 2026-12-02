@@ -2,36 +2,48 @@
 
 Demostración académica del curso 2026/2027. La aplicación gestiona la agenda, las reservas y las incidencias docentes con datos ficticios. El trabajo diario del centro continúa en TIMP.
 
-## Puesta en marcha
+## Guía de puesta en marcha para el profesor
 
-Requiere Python 3.12 o posterior. El entorno de referencia usa Python 3.12.14, Django 6.1.4, SQLite 3.53.1 y la zona `Atlantic/Canary`.
-Las dependencias Python están fijadas en `requirements.txt`. Bootstrap 5.3.3, Lora e Inter se sirven desde archivos locales con sus licencias en `gestion/static/gestion/vendor/`.
+### 1. Abre la carpeta del proyecto
 
-### Windows, desde el ZIP de entrega
+Necesitas Python 3.12 o posterior. Descomprime el ZIP de entrega y abre una terminal en la carpeta que contiene `manage.py` y `requirements.txt`. Si trabajas con Git, clona la rama `p3-mvp` y entra en el repositorio.
 
-Descomprime el ZIP y abre PowerShell en la carpeta `espacio_zero_p3`.
+```sh
+git clone --branch p3-mvp --single-branch https://github.com/danielsosadom/espacio_zero.git
+cd espacio_zero
+```
+
+### 2. Crea la base de prueba y arranca Zero
+
+**Windows con PowerShell**
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-index --find-links wheels -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe manage.py migrate
 .\.venv\Scripts\python.exe manage.py cargar_demo
 .\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
 ```
 
-### macOS o Linux, desde el ZIP de entrega
+Si en Windows tu instalación de Python usa el comando `py`, crea el entorno con `py -m venv .venv` y sigue desde el segundo comando.
+
+**macOS o Linux**
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install --no-index --find-links wheels -r requirements.txt
+.venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py cargar_demo
 .venv/bin/python manage.py runserver 127.0.0.1:8000
 ```
 
-En un checkout de Git, instala con `python -m pip install -r requirements.txt` usando el intérprete del entorno virtual. El directorio `wheels` se incluye en el ZIP de entrega.
+Si el ZIP incluye la carpeta `wheels`, añade `--no-index --find-links wheels` al comando de instalación para ejecutarlo sin conexión.
 
-Abre [la demo local](http://127.0.0.1:8000/). La contraseña de las cuentas ficticias es `zero2026`.
+Cuando la terminal muestre `Starting development server`, déjala abierta y entra desde el navegador. Pulsa **Ctrl+C** en la terminal para detener el servidor. [Abrir el acceso local de Zero](http://127.0.0.1:8000/acceso/)
+
+### 3. Entra con un usuario de prueba
+
+Todas las cuentas de la **demo local** usan la contraseña **`pilates`**, en minúsculas. Empieza con `admin` para revisar la gestión y usa `docente1` para ver el perfil de un instructor de Pilates.
 
 | Usuario | Rol | Recorrido |
 | --- | --- | --- |
@@ -40,9 +52,13 @@ Abre [la demo local](http://127.0.0.1:8000/). La contraseña de las cuentas fict
 | `docente1` a `docente4` | Docencia | Agenda, asistencia y registro de ausencias propias |
 | `cliente1` a `cliente24` | Cliente | Sus reservas, recuperaciones y avisos |
 
-Para grabar la demo, abre `/acceso/` en tres pestañas e inicia sesión con `cliente1`, `admin` y `docente1`, una cuenta por pestaña. También puedes abrir una pestaña de acceso con **Otra sesión**. Cada perfil conserva su sesión al recargar o al cerrar la sesión de otro.
+Para probar tres perfiles a la vez, abre el acceso local en tres pestañas e inicia sesión con `admin`, `docente1` y `cliente1`, una cuenta por pestaña. También puedes abrir una pestaña de acceso con **Otra sesión**.
 
-`cargar_demo --reset` borra los cambios de la demo y vuelve a crear los ejemplos. Para actualizar una copia P2 y conservar sus datos, ejecuta `migrate` sin `--reset`. Los créditos históricos conservan su fecha existente.
+### Si ya tenías una copia de la demo
+
+Ejecuta `manage.py migrate` con el Python del entorno virtual para actualizar la base. Si tus cuentas todavía usan la contraseña inicial de la versión anterior, ejecuta `manage.py cargar_demo --actualizar-claves` con ese mismo intérprete para pasar a `pilates` conservando la agenda, las reservas y los créditos.
+
+`cargar_demo --reset` borra los cambios de la demo y vuelve a crear los ejemplos. Los créditos históricos conservan su fecha al actualizar la base con `migrate`.
 
 El servidor de demo acepta direcciones de bucle local. Django guarda la agenda, reservas y créditos en `db.sqlite3`. Tras reiniciar puede ser preciso iniciar sesión otra vez. Define `DJANGO_SECRET_KEY` con una clave local propia si necesitas conservar la sesión entre reinicios.
 
@@ -70,6 +86,8 @@ El servidor de demo acepta direcciones de bucle local. Django guarda la agenda, 
 Los avisos se guardan en la aplicación. La simulación de correo se imprime en consola. La interfaz emplea la paleta clara facilitada, tarjetas de 10 px de radio y tablas con desplazamiento dentro de su contenedor.
 
 ## Pruebas y mantenimiento
+
+El entorno de referencia usa Python 3.12.14, Django 6.1.4, SQLite 3.53.1 y la zona `Atlantic/Canary`. Las dependencias Python están fijadas en `requirements.txt`. Bootstrap 5.3.3, Lora e Inter se sirven desde archivos locales con sus licencias en `gestion/static/gestion/vendor/`.
 
 Con el Python del entorno virtual, ejecuta estos comandos.
 

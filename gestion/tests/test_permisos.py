@@ -1,5 +1,7 @@
 """T-02.2 / T-07.1 · Accesos denegados por rol y por objeto, y recorrido de las pantallas."""
 
+from io import StringIO
+
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -77,6 +79,25 @@ class AccesoPorRol(Escenario):
         self.assertEqual(r.estado, m.Reserva.Estado.CANCELADA)
         self.assertTrue(m.Recuperacion.objects.filter(cliente=self.cli).exists())
 
+    def test_actualizar_claves_solo_cambia_el_acceso_inicial_de_cuentas_demo(self):
+        anterior = self._user("admin", m.Rol.ADMINISTRACION)
+        anterior.set_password("zero2026")
+        anterior.save(update_fields=["password"])
+        personal = self._user("docente1", m.Rol.DOCENTE)
+        ajena = self._user("otra_cuenta", m.Rol.CLIENTE)
+        ajena.set_password("zero2026")
+        ajena.save(update_fields=["password"])
+
+        call_command("cargar_demo", actualizar_claves=True, stdout=StringIO())
+
+        anterior.refresh_from_db()
+        personal.refresh_from_db()
+        ajena.refresh_from_db()
+        self.assertTrue(anterior.check_password("pilates"))
+        self.assertTrue(personal.check_password("x"))
+        self.assertTrue(ajena.check_password("zero2026"))
+        self.assertTrue(m.Reserva.objects.filter(pk=self.r_otro.pk, estado=m.Reserva.Estado.CONFIRMADA).exists())
+
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class RecorridoPantallas(TestCase):
@@ -84,9 +105,13 @@ class RecorridoPantallas(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        import io
+        call_command("cargar_demo", stdout=StringIO())
 
-        call_command("cargar_demo", stdout=io.StringIO())
+    def test_acceso_de_demo_local_con_la_clave_del_readme(self):
+        self.assertContains(self.client.get(reverse("login")), "<code>pilates</code>", html=True)
+        for nombre in ("admin", "direccion", "docente1", "cliente1"):
+            with self.subTest(nombre):
+                self.assertTrue(self.client.login(username=nombre, password="pilates"))
 
     def test_pantallas_staff(self):
         from django.contrib.auth.models import User
