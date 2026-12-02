@@ -1,5 +1,5 @@
 """
-Configuración del prototipo de gestión de Zero Espacio Pilates (P2).
+Configuración de la demostración local de Zero Espacio Pilates (P3).
 
 Base de datos:
   - Por defecto SQLite (pruebas locales rápidas).
@@ -8,16 +8,15 @@ Base de datos:
 """
 
 import os
+import sys
 from pathlib import Path
+from secrets import token_urlsafe
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY",
-    "django-insecure-solo-para-desarrollo-cambiar-en-piloto",
-)
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or token_urlsafe(48)
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -25,8 +24,8 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
-    "django.contrib.staticfiles",
     "gestion",
+    "django.contrib.staticfiles",
 ]
 
 MIDDLEWARE = [
@@ -74,7 +73,8 @@ else:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
+            "NAME": Path(os.environ.get("ZERO_DB_PATH", BASE_DIR / "db.sqlite3")),
+            "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 20},
         }
     }
 
@@ -84,8 +84,6 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
-
-import sys  # noqa: E402
 
 if "test" in sys.argv:  # pruebas más rápidas: hash de contraseñas trivial solo en tests
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
@@ -103,8 +101,6 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "inicio"
 LOGOUT_REDIRECT_URL = "login"
 
-# Mensajería: correo de pruebas (se imprime en consola). No hay integración WhatsApp.
-EMAIL_BACKEND = os.environ.get(
-    "DJANGO_EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
-)
+# El piloto registra avisos internos e imprime las simulaciones en consola.
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = "avisos@zero-pilates.test"

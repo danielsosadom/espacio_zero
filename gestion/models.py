@@ -44,22 +44,24 @@ class Perfil(models.Model):
 # Configuración de políticas (reglas confirmadas y pendientes de validación)
 # --------------------------------------------------------------------------
 class Politica(models.Model):
-    """Configuración única. Las reglas pendientes de validar están desactivadas
-    por defecto para no presentarlas como normas existentes."""
+    """Configuración única del vencimiento provisional de las recuperaciones."""
 
-    horas_antelacion_cancelacion = models.PositiveIntegerField(
-        default=12, help_text="Regla confirmada: con esta antelación o más se recupera."
-    )
-    compensar_cancelacion_centro = models.BooleanField(
-        default=False,
-        help_text="PENDIENTE DE VALIDACIÓN: generar automáticamente crédito de recuperación "
-        "cuando el centro cancela una clase (ausencia docente, baja ocupación…). Si está "
-        "desactivado, las reservas quedan marcadas como «cancelada por el centro» (sin "
-        "penalización) y administración puede conceder el crédito manualmente.",
+    HORAS_ANTELACION_CANCELACION = 12
+
+    class InicioVigencia(models.TextChoices):
+        CONCESION = "concesion", "Concesión del crédito"
+        CANCELACION = "cancelacion", "Cancelación registrada"
+        SESION = "sesion", "Inicio de la sesión de origen"
+
+    inicio_vigencia_recuperacion = models.CharField(
+        "inicio de vigencia",
+        max_length=12, choices=InicioVigencia.choices, default=InicioVigencia.CONCESION,
+        help_text="SUPOSICIÓN PILOTO: la concesión del crédito es el punto de partida provisional.",
     )
     caducidad_recuperacion_dias = models.PositiveIntegerField(
+        "duración en días (opcional)",
         null=True, blank=True,
-        help_text="PENDIENTE DE VALIDACIÓN: días de validez de una recuperación (vacío = sin caducidad).",
+        help_text="Si se deja vacío, se calcula un mes natural desde el inicio de vigencia.",
     )
     validada_por = models.CharField(max_length=120, blank=True)
     validada_en = models.DateTimeField(null=True, blank=True)
@@ -217,7 +219,7 @@ class Grupo(models.Model):
     duracion_min = models.PositiveSmallIntegerField(default=55)
     capacidad = models.PositiveSmallIntegerField(default=8)
     ocupacion_minima = models.PositiveSmallIntegerField(
-        default=2, help_text="Umbral configurable para alertas de baja ocupación."
+        default=2, help_text="Referencia del grupo. En P3 se alerta cuando una clase grupal tiene una única reserva activa."
     )
     miembros = models.ManyToManyField(Cliente, blank=True, related_name="grupos")
     activo = models.BooleanField(default=True)
@@ -246,6 +248,7 @@ class Sesion(models.Model):
         FESTIVO = "festivo", "Festivo"
         AUSENCIA_DOCENTE = "ausencia_docente", "Ausencia docente (causa del centro)"
         BAJA_OCUPACION = "baja_ocupacion", "Baja ocupación"
+        CIERRE_CENTRO = "cierre_centro", "Cierre del centro"
         OTRO = "otro", "Otro"
 
     grupo = models.ForeignKey(Grupo, null=True, blank=True, on_delete=models.SET_NULL, related_name="sesiones")
@@ -281,7 +284,19 @@ class Sesion(models.Model):
 
     @property
     def ocupacion(self):
+        if hasattr(self, "ocupadas"):
+            return self.ocupadas
         return self.reservas_activas.count()
+
+    @property
+    def alerta_una_reserva(self):
+        return (
+            self.estado != self.Estado.CANCELADA
+            and self.inicio >= timezone.now()
+            and self.grupo_id is not None
+            and self.grupo.modalidad_tipo == Modalidad.Tipo.GRUPAL
+            and self.ocupacion == 1
+        )
 
     @property
     def plazas_libres(self):
@@ -316,6 +331,10 @@ class Reserva(models.Model):
     creada_en = models.DateTimeField(auto_now_add=True)
     cancelada_en = models.DateTimeField(null=True, blank=True)
     antelacion_cancelacion_min = models.IntegerField(null=True, blank=True)
+    recuperacion_cancelacion = models.ForeignKey(
+        "Recuperacion", null=True, blank=True, editable=False, on_delete=models.SET_NULL,
+        related_name="cancelaciones_compensadas",
+    )
 
     class Meta:
         ordering = ["sesion__inicio"]
@@ -369,10 +388,17 @@ class Recuperacion(models.Model):
         return f"{self.cliente} · {self.get_motivo_display()} · {self.get_estado_display()}"
 
     @property
+    def estado_efectivo(self):
+        if self.estado == self.Estado.DISPONIBLE and self.caduca_en is not None and self.caduca_en <= timezone.now():
+            return self.Estado.CADUCADA
+        return self.estado
+
+    def get_estado_efectivo_display(self):
+        return self.Estado(self.estado_efectivo).label
+
+    @property
     def vigente(self):
-        if self.estado != self.Estado.DISPONIBLE:
-            return False
-        return self.caduca_en is None or self.caduca_en > timezone.now()
+        return self.estado_efectivo == self.Estado.DISPONIBLE
 
 
 class Festivo(models.Model):
@@ -449,7 +475,7 @@ class SesionAfectada(models.Model):
 
     @property
     def urgente(self):
-        return self.antelacion_min < Politica.actual().horas_antelacion_cancelacion * 60
+        return self.antelacion_min < Politica.HORAS_ANTELACION_CANCELACION * 60
 
     @property
     def antelacion_texto(self):

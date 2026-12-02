@@ -1,0 +1,52 @@
+{% extends "gestion/base.html" %}
+{% load zero %}
+{% block title %}Cierre del centro{% endblock %}
+{% block content %}
+<h1 class="h4">Cierre del centro</h1>
+<p>Consulta las sesiones pendientes de un día. Al confirmar el cierre, cada reserva activa recibe una recuperación aunque falten menos de 12 horas.</p>
+
+<form method="get" class="card p-3 mb-3" aria-label="Consultar día de cierre">
+  {% include "gestion/_errores_form.html" %}
+  <div class="d-flex flex-wrap gap-2 align-items-end">
+    {% campo form.fecha compacto=True %}
+    <button type="submit" class="btn btn-primary">Ver sesiones del día</button>
+  </div>
+</form>
+
+{% if fecha %}
+  {% if es_festivo %}
+    <p class="alert alert-info" role="status">Esta fecha está registrada como festivo. Puedes gestionarla en <a href="{% url 'festivos' %}" class="alert-link">Festivos</a>.</p>
+  {% elif sesiones %}
+    <h2 class="h5">Sesiones del {{ fecha|date:"j \d\e F \d\e Y" }}</h2>
+    <p class="small">El cierre afectará a <strong>{{ sesiones|length }}</strong> sesiones y <strong>{{ reservas }}</strong> reservas activas.</p>
+    <div class="card table-responsive mb-3">
+      <table class="table table-sm mb-0">
+        <caption class="visually-hidden">Sesiones incluidas en el cierre</caption>
+        <thead>
+          <tr><th scope="col">Hora</th><th scope="col">Clase</th><th scope="col">Docente</th><th scope="col">Estado</th><th scope="col">Reservas</th></tr>
+        </thead>
+        <tbody>
+          {% for s in sesiones %}
+          <tr>
+            <td class="text-nowrap">{{ s.inicio|date:"H:i" }}</td>
+            <td><a href="{% url 'sesion_detalle' s.pk %}">{{ s.grupo.nombre|default:"Sesión" }}</a></td>
+            <td>{{ s.docente }}</td>
+            <td><span class="badge text-bg-{{ s.estado|color }}">{{ s.get_estado_display }}</span></td>
+            <td>{{ s.ocupadas }} de {{ s.capacidad }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <form method="post" class="d-flex flex-wrap gap-2" data-pagina-confirmacion>
+      {% csrf_token %}
+      <input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+      <input type="hidden" name="versiones" value="{{ versiones }}">
+      <button type="submit" class="btn btn-danger" data-confirm="¿Registrar el cierre del {{ fecha|date:'d/m/Y' }} y compensar las reservas activas?">Confirmar cierre del día</button>
+      <a href="{% url 'agenda' %}" class="btn btn-outline-secondary">Volver a la agenda</a>
+    </form>
+  {% else %}
+    <p class="alert alert-light" role="status">No hay sesiones pendientes el {{ fecha|date:"d/m/Y" }}.</p>
+  {% endif %}
+{% endif %}
+{% endblock %}

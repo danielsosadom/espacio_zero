@@ -8,6 +8,7 @@ urlpatterns = [
     path("agenda/", v.agenda, name="agenda"),
     path("sesiones/", v.sesiones_gestion, name="sesiones_gestion"),
     path("sesiones/generar/", v.generar_sesiones, name="generar_sesiones"),
+    path("sesiones/cierre/", v.cierre_centro, name="cierre_centro"),
     path("sesiones/cambio-masivo/", v.cambio_masivo, name="cambio_masivo"),
     path("sesiones/<int:pk>/", v.sesion_detalle, name="sesion_detalle"),
     path("sesiones/<int:pk>/cancelar/", v.sesion_cancelar, name="sesion_cancelar"),

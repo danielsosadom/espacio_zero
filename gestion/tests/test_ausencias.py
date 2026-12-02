@@ -53,37 +53,37 @@ class Resoluciones(Escenario):
         self.assertEqual(r.estado, m.Reserva.Estado.CANCELADA_CENTRO)
         self.assertNotEqual(r.estado, m.Reserva.Estado.CANCELADA)
         self.assertTrue(m.Notificacion.objects.filter(cliente=c, asunto="Clase cancelada por el centro").exists())
-        # Política sin validar: no hay crédito automático, pero queda pendiente de decisión
-        self.assertFalse(m.Recuperacion.objects.exists())
-        self.assertIn(r, sv.reservas_pendientes_de_credito())
+        rec = m.Recuperacion.objects.get(cliente=c, sesion_origen=s)
+        self.assertEqual(rec.motivo, m.Recuperacion.Motivo.CAUSA_CENTRO)
+        self.assertEqual(r.recuperacion_cancelacion_id, rec.pk)
+        self.assertNotIn(r, sv.reservas_pendientes_de_credito())
         inc.refresh_from_db()
         self.assertEqual(inc.estado, m.IncidenciaDocente.Estado.RESUELTA)
 
-    def test_credito_automatico_si_la_politica_esta_validada(self):
-        pol = m.Politica.actual()
-        pol.compensar_cancelacion_centro = True
-        pol.save()
-        _, a, s, c, r = self._incidencia(horas=3)
-        sv.resolver_cancelacion(a)
-        rec = m.Recuperacion.objects.get(cliente=c)
-        self.assertEqual(rec.motivo, m.Recuperacion.Motivo.CAUSA_CENTRO)
-        self.assertNotIn(r, sv.reservas_pendientes_de_credito())
-
-    def test_concesion_manual_unica(self):
-        _, a, s, c, r = self._incidencia()
-        sv.resolver_cancelacion(a)
+    def test_concesion_manual_unica_para_cancelacion_heredada(self):
+        _, _, s, _, r = self._incidencia()
+        s.estado = m.Sesion.Estado.CANCELADA
+        s.motivo_cancelacion = m.Sesion.MotivoCancelacion.AUSENCIA_DOCENTE
+        s.save()
+        r.estado = m.Reserva.Estado.CANCELADA_CENTRO
+        r.save()
+        self.assertIn(r, sv.reservas_pendientes_de_credito())
+        rec = sv.conceder_credito_centro(r)
         r.refresh_from_db()
-        sv.conceder_credito_centro(r)
+        self.assertEqual(r.recuperacion_cancelacion_id, rec.pk)
+        self.assertNotIn(r, sv.reservas_pendientes_de_credito())
         with self.assertRaises(sv.ReglaNegocioError):
             sv.conceder_credito_centro(r)
 
     def test_sustitucion_valida_y_aviso_de_cambio_de_profesor(self):
         _, a, s, c, _ = self._incidencia(horas=13)
+        reservas = list(s.reservas_activas.values_list("pk", flat=True))
         sv.resolver_sustitucion(a, self.doc2)
         s.refresh_from_db()
         a.refresh_from_db()
         self.assertEqual(s.docente, self.doc2)
         self.assertEqual(s.estado, m.Sesion.Estado.PUBLICADA)
+        self.assertEqual(list(s.reservas_activas.values_list("pk", flat=True)), reservas)
         self.assertEqual(a.resolucion, m.SesionAfectada.Resolucion.SUSTITUCION)
         self.assertTrue(m.Notificacion.objects.filter(cliente=c, asunto="Cambio en tu clase").exists())
         self.assertTrue(m.RegistroCambio.objects.filter(accion="Sustitución docente").exists())
@@ -114,9 +114,10 @@ class Resoluciones(Escenario):
         s.refresh_from_db()
         self.assertEqual(s.inicio, nuevo)
         # El cliente no puede asistir y cancela con < 12 h respecto al nuevo horario: no se le penaliza
-        sv.cancelar_reserva(r, momento=nuevo - timedelta(hours=1))
+        _, rec = sv.cancelar_reserva(r, momento=nuevo - timedelta(hours=1))
         r.refresh_from_db()
         self.assertEqual(r.estado, m.Reserva.Estado.CANCELADA_CENTRO)
+        self.assertEqual(r.recuperacion_cancelacion_id, rec.pk)
 
     def test_reprogramacion_con_conflicto_rechazada(self):
         _, a, s, *_ = self._incidencia()

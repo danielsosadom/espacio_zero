@@ -19,15 +19,16 @@
 <td class="text-end text-nowrap">{% if r.estado == "confirmada" %}
   <a class="btn btn-sm btn-outline-primary" href="{% url 'reserva_trasladar' r.pk %}">Cambiar de clase<span class="visually-hidden"> del {{ r.sesion.inicio|date:"l d/m H:i" }}</span></a>
   <a class="btn btn-sm btn-outline-danger" href="{% url 'reserva_cancelar' r.pk %}">Cancelar<span class="visually-hidden"> la clase del {{ r.sesion.inicio|date:"l d/m H:i" }}</span></a>{% endif %}</td></tr>
-{% empty %}<tr><td colspan="4" class="text-muted">No tienes clases próximas. {% if recuperaciones %}Puedes usar una recuperación (a la derecha).{% endif %}</td></tr>{% endfor %}
+{% empty %}<tr><td colspan="4" class="text-muted">No tienes clases próximas. {% if recuperaciones %}Puedes usar una recuperación disponible.{% endif %}</td></tr>{% endfor %}
 </table></div></section></div>
 <div class="col-lg-4">
   <section class="card p-3 mb-3" aria-labelledby="t-recup">
   <h2 class="h6" id="t-recup">Recuperaciones disponibles <span class="badge text-bg-success">{{ recuperaciones|length }}</span></h2>
-  {% for r in recuperaciones %}<div class="d-flex justify-content-between align-items-center mb-2 gap-2"><div class="small">{{ r.get_motivo_display }}<br><span class="text-muted">De la clase del {{ r.sesion_origen.inicio|date:"d/m H:i" }}{% if r.caduca_en %} · caduca el {{ r.caduca_en|date:"d/m/Y" }}{% endif %}</span></div>
+  {% for r in recuperaciones %}<div class="d-flex justify-content-between align-items-center mb-2 gap-2"><div class="small">{% include "gestion/_detalle_recuperacion.html" with credito=r only %}<br><span class="text-muted">Clase del {{ r.sesion_origen.inicio|date:"d/m H:i" }}</span>
+    <div>{% if r.caduca_en %}Vence el {% endif %}{% include "gestion/_vencimiento_recuperacion.html" with credito=r only %}</div></div>
     <a class="btn btn-sm btn-success" href="{% url 'recuperacion_usar' r.pk %}">Reservar<span class="visually-hidden"> recuperación de la clase del {{ r.sesion_origen.inicio|date:"d/m H:i" }}</span></a></div>
   {% empty %}<p class="text-muted small mb-0">No tienes recuperaciones pendientes.</p>{% endfor %}
-  {% if usadas %}<hr><h3 class="h6 small">Historial</h3><ul class="list-unstyled small text-muted mb-0">{% for u in usadas %}<li>{{ u.sesion_origen.inicio|date:"d/m" }} · {{ u.get_estado_display }}</li>{% endfor %}</ul>{% endif %}
+  {% if historial_creditos %}<hr><h3 class="h6 small">Historial</h3><ul class="list-unstyled small text-muted mb-0">{% for u in historial_creditos %}<li>{{ u.sesion_origen.inicio|date:"d/m" }} · {{ u.get_estado_efectivo_display }}</li>{% endfor %}</ul>{% endif %}
   </section>
   <section class="card p-3" aria-labelledby="t-avisos"><h2 class="h6" id="t-avisos">Últimos avisos</h2>
   {% for a in avisos %}<div class="small mb-2"><strong>{{ a.asunto }}</strong> <span class="text-muted">{{ a.creada_en|date:"d/m H:i" }}</span><br>{{ a.cuerpo|truncatechars:140 }}</div>

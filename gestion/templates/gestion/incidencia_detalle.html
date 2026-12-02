@@ -9,7 +9,7 @@
 <div class="alert alert-light border small" role="note">
   <strong>Circuito de incidencia docente</strong> (distinto a la cancelación del cliente): para cada clase afectada, administración aprueba una <em>sustitución</em> (docente apto y sin solapamientos), una <em>reprogramación</em> o la <em>cancelación por el centro</em>.
   Los avisos con menos de 12 h se marcan como <span class="badge text-bg-danger">URGENTE</span>. Nunca se aplica al cliente la penalización de &lt;12 h.
-  Compensación automática: {% if politica.compensar_cancelacion_centro %}<strong>activada</strong>{% else %}<strong>pendiente de validación</strong> (se puede conceder manualmente){% endif %}.
+  Si se cancela la clase, las reservas activas reciben una recuperación aunque falten menos de 12 horas.
 </div>
 {% for f in filas %}{% with a=f.a %}
 <div class="card p-3 mb-3 {% if a.resolucion == 'pendiente' and a.urgente %}border border-danger{% endif %}">

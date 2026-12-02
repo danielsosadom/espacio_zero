@@ -64,9 +64,9 @@ class AccesoPorRol(Escenario):
     def test_administracion_no_edita_politicas(self):
         self.client.force_login(self.u_adm)
         self.assertEqual(self.client.get(reverse("politicas")).status_code, 200)
-        r = self.client.post(reverse("politicas"), {"horas_antelacion_cancelacion": 1})
+        r = self.client.post(reverse("politicas"), {"caducidad_recuperacion_dias": 1})
         self.assertEqual(r.status_code, 403)
-        self.assertEqual(m.Politica.actual().horas_antelacion_cancelacion, 12)
+        self.assertIsNone(m.Politica.actual().caducidad_recuperacion_dias)
 
     def test_cliente_cancela_su_reserva_via_web(self):
         r = self.reservar(self.cli, self.sesion(self.en(dias=3)))

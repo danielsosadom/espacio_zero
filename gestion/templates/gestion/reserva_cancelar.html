@@ -14,7 +14,7 @@
 {% if antelacion.total_seconds <= 0 %}
   <div class="alert alert-danger" role="alert"><span aria-hidden="true">✕</span> La clase ya ha empezado: no se puede cancelar.</div>
 {% elif reprogramada %}
-  <div class="alert alert-info"><span aria-hidden="true">i</span> El centro cambió el horario de esta clase. Si cancelas <strong>no tendrás ninguna penalización</strong>.</div>
+  <div class="alert alert-info"><span aria-hidden="true">i</span> El centro cambió el horario de esta clase. Si cancelas, tendrás una recuperación.</div>
 {% elif recuperable %}
   <div class="alert alert-success"><span aria-hidden="true">✓</span> Faltan {{ h }} h {{ m }} min, es decir, {{ horas }} horas o más: <strong>tendrás una recuperación</strong> para usar en otra clase.</div>
 {% else %}
